@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+<main>
+<h1>Checkout</h1>
+<div class="card" id="item"><p class="muted">Loading…</p></div>
+<h2>How would you like to pay?</h2>
+<div id="methods"></div>
+<p class="msg" id="m"></p>
+<div id="crypto"></div>
+</main>
+<script type="module">
+import { shell, shop, $, esc, money, msg, params } from '/js/api.js';
+const { user } = await shell();
+const productId = params.get('product');
+if (!user) location.href = `/signin.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+if (params.get('cancelled')) msg($('#m'), 'Payment cancelled. You can try again or pick another method.');
+const [{ items, currency }, methods] = await Promise.all([shop.products(), shop.methods()]);
+const p = items.find((x) => x.id === productId);
+if (!p) { $('#item').innerHTML = '<p>This item is not for sale right now. <a href="/">Back</a></p>'; }
+else {
+  $('#item').innerHTML = `<strong>${esc(p.name)}</strong><p class="muted">${esc(p.description || '')}</p><strong>${money(p.priceCents / 100, currency)}</strong>`;
+  $('#methods').innerHTML = methods.map((m) => `<div class="card row"><strong>${esc(m.label)}</strong>${m.enabled ? `<button data-m="${m.id}">Pay with ${esc(m.label)}</button>` : '<span class="tag">coming soon</span>'}</div>`).join('');
+  $('#methods').addEventListener('click', async (e) => {
+    const id = e.target.dataset?.m; if (!id) return;
+    e.target.disabled = true; msg($('#m'), '');
+    try {
+      const r = await shop.order(productId, id);
+      if (r.redirectUrl) location.href = r.redirectUrl; else if (r.crypto) showCrypto(r.order, r.crypto);
+    } catch (err) { msg($('#m'), err.message); e.target.disabled = false; }
+  });
+}
+function showCrypto(order, c) {
+  $('#methods').hidden = true;
+  $('#crypto').innerHTML = `<div class="card">
+    ${c.demo ? '<p class="warn"><strong>Demo address.</strong> This is a placeholder, not a real wallet. Do not send money to it.</p>' : ''}
+    <p>Send exactly <strong>${esc(c.amount)} ${esc(c.token)}</strong> on <strong>${esc(c.network)}</strong> to:</p>
+    <p><code class="addr" id="addr">${esc(c.address)}</code></p>
+    <div class="row"><button id="copy" type="button">Copy address</button></div>
+    <p><img src="${c.qr}" alt="QR code of the wallet address" width="200" height="200" style="background:#fff;padding:8px;border-radius:12px"></p>
+    <p class="muted">Only USDT on BNB Smart Chain (BEP20). Other networks or tokens will be lost.</p>
+    <form class="stack" id="tx"><label>After paying, paste the transaction hash<input name="tx" placeholder="0x…" required></label><button>I have paid</button><p class="msg" id="txm"></p></form></div>`;
+  $('#copy').onclick = async () => { await navigator.clipboard.writeText(c.address); $('#copy').textContent = 'Copied'; };
+  $('#tx').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await shop.cryptoTx(order.id, new FormData(e.target).get('tx').trim()); e.target.innerHTML = '<p class="msg ok">Thank you. Elizbar will check the payment and confirm it by email.</p>'; }
+    catch (err) { msg($('#txm'), err.message); }
+  });
+}
+</script>
+</body>
+</html>

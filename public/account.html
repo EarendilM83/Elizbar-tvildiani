@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My account</title>
+<link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+<main>
+<h1>My account</h1>
+<p class="msg ok" id="top"></p>
+<div class="card" id="profile"></div>
+<h2>Upcoming webinars</h2><div id="upcoming"></div>
+<h2>Purchases</h2><div id="orders"></div>
+</main>
+<script type="module">
+import { shell, shop, $, esc, money, params } from '/js/api.js';
+const { user } = await shell();
+if (!user) location.href = '/signin.html?next=/account.html';
+if (params.get('verified') === '1') $('#top').textContent = 'Your email is confirmed. Welcome.';
+$('#profile').innerHTML = `<strong>${esc(user.name || user.email)}</strong><p class="muted">${esc(user.email)}${user.emailVerified ? '' : ' · email not confirmed yet'}</p><a href="/forgot.html">Change password</a>`;
+const orders = await shop.orders();
+const statusText = { pending: 'Waiting for payment', awaiting_confirmation: 'Payment reported, being checked', paid: 'Paid', cancelled: 'Cancelled', failed: 'Failed' };
+const up = orders.filter((o) => o.status === 'paid' && o.webinar?.startsAt && new Date(o.webinar.startsAt) > Date.now());
+$('#upcoming').innerHTML = up.map((o) => `<div class="card"><strong>${esc(o.webinar.title)}</strong><p class="muted">${new Date(o.webinar.startsAt).toLocaleString()}</p>
+  <div class="row">${o.webinar.meetingUrl ? `<a class="btn" href="${esc(o.webinar.meetingUrl)}" target="_blank" rel="noopener">Join link</a>` : '<span class="muted">The join link appears here before the start.</span>'}
+  ${o.calendar ? `<a class="btn ghost" href="${o.calendar.ics}">Add to calendar (.ics)</a><a class="btn ghost" href="${esc(o.calendar.google)}" target="_blank" rel="noopener">Add to Google Calendar</a>` : ''}</div></div>`).join('') || '<p class="muted">Nothing booked yet. <a href="/#webinars">See webinars</a></p>';
+$('#orders').innerHTML = orders.length ? `<table><tr><th>Item</th><th>Amount</th><th>Method</th><th>Status</th></tr>${orders.map((o) => `<tr><td>${esc(o.productName)}</td><td>${money(o.amount, o.currency)}</td><td>${esc(o.provider)}</td><td>${statusText[o.status] || o.status}</td></tr>`).join('')}</table>` : '<p class="muted">No purchases yet.</p>';
+</script>
+</body>
+</html>

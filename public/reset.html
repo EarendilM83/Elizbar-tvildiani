@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a new password</title>
+<link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+<main>
+<h1>Choose a new password</h1>
+<form class="stack" id="f"><label>New password (at least 8 characters)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><button>Save and sign in</button><p class="msg" id="m"></p></form>
+</main>
+<script type="module">
+import { shell, auth, $, msg, params } from '/js/api.js';
+await shell();
+$('#f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await auth.reset(params.get('token'), new FormData(e.target).get('password')); location.href = '/account.html'; }
+  catch (err) { msg($('#m'), err.message); if (err.data?.error === 'invalid_token') $('#m').insertAdjacentHTML('afterend', '<a href="/forgot.html">Ask for a new link</a>'); }
+});
+</script>
+</body>
+</html>
