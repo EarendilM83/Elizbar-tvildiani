@@ -3,42 +3,108 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { config } from './config.js';
 import { openDb } from './db.js';
-import { authRoutes, requireAdmin } from './auth.js';
+import { authRoutes } from './auth.js';
 import { orderRoutes } from './orders.js';
 import { newsletterRoutes } from './newsletter.js';
-import { cmsRoutes } from './cms.js';
+import { layout, translator } from './ui.js';
+import { accountPages } from './account-pages.js';
+import { dashboardPages } from './dashboard.js';
+import { publicPages } from './pages.js';
+import { checkoutPages } from './checkout.js';
+import { startReminders } from './reminders.js';
+import { createReviewFeed } from './preply.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-// Small cookie reader, so we need no extra package.
-function cookies(req, _res, next) {
-  req.cookies = Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
-  next();
-}
-
-export function createApp({ db = openDb() } = {}) {
+export function createApp({ db = openDb(), feed = createReviewFeed(db) } = {}) {
   const app = express();
-  app.set('trust proxy', 1);
   app.disable('x-powered-by');
-  app.use(cookies);
-  app.use((req, res, next) => { // Stripe webhook needs the raw body
-    if (req.path === '/api/webhooks/stripe') return next();
-    express.json({ limit: '1mb' })(req, res, next);
+  if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+  app.use((_req, res, next) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Frame-Options': 'DENY',
+    });
+    next();
   });
-  app.use((_req, res, next) => { res.set({ 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'SAMEORIGIN' }); next(); });
+  app.use(express.static(join(root, 'public'), { index: false, maxAge: config.production ? '1h' : 0 }));
+  for (const font of ['dm-sans', 'newsreader', 'noto-sans-georgian', 'noto-serif-georgian']) {
+    app.use(
+      '/fonts/' + font,
+      express.static(join(root, 'node_modules', '@fontsource-variable', font, 'files'), { maxAge: '7d' })
+    );
+  }
+  const parse = express.json({ limit: '24kb' });
+  app.use((req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    req.cookies = Object.fromEntries(
+      (req.headers.cookie || '')
+        .split(';')
+        .map((c) => c.trim().split('='))
+        .filter(([k]) => k)
+        .map(([k, ...v]) => {
+          try {
+            return [k, decodeURIComponent(v.join('='))];
+          } catch {
+            return [k, ''];
+          }
+        })
+    );
+    const lang = ['en', 'ka'].includes(req.query.lang) ? req.query.lang : req.cookies.lang;
+    req.lang = lang === 'ka' ? 'ka' : 'en';
+    if (req.query.lang === req.lang && req.method === 'GET')
+      res.cookie('lang', req.lang, { sameSite: 'lax', secure: config.production, maxAge: 365 * 86400000 });
+    if (req.path === '/api/webhooks/stripe' || req.path === '/api/webhooks/paypal') return next();
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      const origin = req.get('origin');
+      if (
+        req.get('sec-fetch-site') === 'cross-site' ||
+        (origin &&
+          origin !== new URL(config.baseUrl).origin &&
+          (config.production || origin !== req.protocol + '://' + req.get('host')))
+      )
+        return res.status(403).json({ error: 'origin' });
+      if ((req.get('transfer-encoding') || Number(req.get('content-length')) > 0) && !req.is('application/json'))
+        return res.status(415).json({ error: 'json_required' });
+    }
+    parse(req, res, next);
+  });
 
   const hooks = {};
-  authRoutes(app, db, { onSignup: (user) => hooks.onSignup(user) }); // first: it reads the sign-in cookie for every route after it
+  authRoutes(app, db, hooks);
   Object.assign(hooks, newsletterRoutes(app, db));
   orderRoutes(app, db);
-  cmsRoutes(app, db, { requireAdmin });
-
+  publicPages(app, db, feed);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_found' }));
-  app.use(express.static(join(root, 'public'), { extensions: ['html'] }));
-  app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'server_error' }); });
+  accountPages(app, db);
+  dashboardPages(app, db);
+  checkoutPages(app, db);
+  app.use((req, res) => {
+    const t = translator(req.lang);
+    const title = t('Page not found', 'გვერდი ვერ მოიძებნა');
+    res
+      .status(404)
+      .send(
+        layout(req, {
+          title,
+          body: `<div class="container missing"><h1>${title}</h1><a class="btn btn-primary" href="/">${t('Go home', 'მთავარზე დაბრუნება')}</a></div>`,
+        })
+      );
+  });
+  app.use((err, _req, res, _next) => {
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: 'invalid_request' });
+    console.error(err);
+    res.status(500).json({ error: 'server_error' });
+  });
   return app;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  createApp().listen(config.port, () => console.log(`Elizbar site on ${config.baseUrl} (port ${config.port})`));
+  const db = openDb();
+  const feed = createReviewFeed(db);
+  createApp({ db, feed }).listen(config.port, () => {
+    console.log(`Elizbar • ${config.baseUrl}`);
+    if (config.preplySync) feed.start();
+    startReminders(db);
+  });
 }

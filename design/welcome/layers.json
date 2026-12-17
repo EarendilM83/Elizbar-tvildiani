@@ -1,0 +1,103 @@
+{
+  "width": 1402,
+  "height": 1122,
+  "blocks": [
+    {
+      "id": "orbit",
+      "name": "Orbit · line and markers",
+      "x": 82,
+      "y": 186,
+      "w": 1289,
+      "h": 777
+    },
+    {
+      "id": "sun",
+      "name": "Ultramarine disc",
+      "x": 446,
+      "y": 15,
+      "w": 758,
+      "h": 758
+    },
+    {
+      "id": "sculpture",
+      "name": "Sculpture and marble stairs",
+      "x": 262,
+      "y": 61,
+      "w": 913,
+      "h": 1056
+    },
+    {
+      "id": "window",
+      "name": "Inner sky",
+      "x": 318,
+      "y": 277,
+      "w": 467,
+      "h": 115
+    },
+    {
+      "id": "dream",
+      "name": "Clouds · inner sky",
+      "x": 318,
+      "y": 277,
+      "w": 467,
+      "h": 115
+    },
+    {
+      "id": "west",
+      "name": "Cloud · left",
+      "x": 15,
+      "y": 227,
+      "w": 310,
+      "h": 157
+    },
+    {
+      "id": "east",
+      "name": "Cloud · right",
+      "x": 1014,
+      "y": 493,
+      "w": 341,
+      "h": 134
+    },
+    {
+      "id": "spark",
+      "name": "Orbit · star",
+      "x": 1271,
+      "y": 377,
+      "w": 76,
+      "h": 76
+    },
+    {
+      "id": "wing0",
+      "name": "Bird · 1",
+      "x": 303,
+      "y": 65,
+      "w": 60,
+      "h": 43
+    },
+    {
+      "id": "wing1",
+      "name": "Bird · 2",
+      "x": 201,
+      "y": 134,
+      "w": 69,
+      "h": 43
+    },
+    {
+      "id": "wing2",
+      "name": "Bird · 3",
+      "x": 273,
+      "y": 181,
+      "w": 52,
+      "h": 27
+    },
+    {
+      "id": "traveler",
+      "name": "Climber · on the steps",
+      "x": 875,
+      "y": 539,
+      "w": 140,
+      "h": 220
+    }
+  ],
+  "sky": "M320 383 Q326 376 357 361 C421 327 455 290 523 284 C564 281 625 292 666 305 L781 339 Q742 339 694 347 L620 363 Q520 377 438 383 Q347 392 320 383 Z"
+}

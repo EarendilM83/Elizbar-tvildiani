@@ -1,0 +1,89 @@
+{
+  "rating": 5,
+  "count": 70,
+  "reviews": [
+    {
+      "name": "Hussein",
+      "created": "2026-12-11T18:59:45.521Z",
+      "score": 5,
+      "lang": "en",
+      "text": "I can wholeheartedly recommend Eli! He is incredibly professional, empathetic, and understanding, and makes you feel genuinely heard, supported, and never judged. His sessions have had a truly positive impact on me, helping me understand myself better, gain new perspectives, and grow as a person. I am genuinely grateful for his support and cannot recommend him enough!",
+      "excerpt": "I can wholeheartedly recommend Eli!"
+    },
+    {
+      "name": "Omar",
+      "created": "2026-12-11T10:58:08.896Z",
+      "score": 5,
+      "lang": "en",
+      "text": "Very insightful and professional, yet feels like a real friend .. I totally recommend Eli!",
+      "excerpt": "Very insightful and professional, yet feels like a real friend"
+    },
+    {
+      "name": "Anca",
+      "created": "2026-12-02T21:31:21.956Z",
+      "score": 5,
+      "lang": "en",
+      "text": "I had a really positive experience! The conversations were insightful, thought-provoking and helped me gain a better understanding of myself, my emotions and my relationships. I particularly appreciated the open, non-judgemental approach and the encouragement to look at things from different perspectives. I came away with valuable insights and a lot to reflect on. I would genuinely recommend this experience to anyone looking to understand themselves better.\nThanks Eli! :)",
+      "excerpt": "I came away with valuable insights and a lot to reflect on."
+    },
+    {
+      "name": "Eli",
+      "created": "2026-11-15T21:20:19.329Z",
+      "score": 5,
+      "lang": "en",
+      "text": "Finding someone who can actually help you navigate the inner, complicated world is rare. In the past, I tried traditional counseling, but it always felt like I'm just managing daily symptoms or talking in circles without ever touching what was really going on underneath.\n\nWorking with Mr. Eli really changed a lot for me. He doesn't just treat thoughts like logical errors to fix; he helps you go deeper into your mind. Through his approach, I started learning how to listen to the hidden stories, symbols, and underlying patterns my mind was running in the background.\n\nIt feels like uncovering a part of myself that was waiting to be understood. It’s given me a whole new step forward in figuring out life, who I am at my core, and how I relate to the world around me.\n\nIf you're tired of surface-level advice and actually want to explore the deeper landscape of your own mind, I can't recommend him enough. Every session leaves me with a genuine sense of clarity and discovery that stays with me long after we finish.",
+      "photo": "eli.jpg",
+      "excerpt": "Eli really changed a lot for me."
+    },
+    {
+      "name": "e3",
+      "created": "2026-11-10T21:14:23.428Z",
+      "score": 5,
+      "lang": "ru",
+      "text": "Спасибо за такой приятный разговор. Очень важно, когда умеют слышать.",
+      "photo": "e3.jpg",
+      "excerpt": "Очень важно, когда умеют слышать."
+    },
+    {
+      "name": "Daniel",
+      "created": "2026-10-23T15:02:59.523Z",
+      "score": 5,
+      "lang": "en",
+      "text": "Eli is incredibly knowledgeable and helpful"
+    },
+    {
+      "name": "Tiago",
+      "created": "2026-10-21T12:22:10.198Z",
+      "score": 5,
+      "lang": "en",
+      "text": "Excellent approach to my needs, great tools and knowledge shared, I vividly recommend this professional",
+      "photo": "tiago.jpg",
+      "excerpt": "Excellent approach to my needs, great tools and knowledge shared"
+    },
+    {
+      "name": "Stefanie",
+      "created": "2026-09-19T04:08:42.856Z",
+      "score": 5,
+      "lang": "en",
+      "text": "Eli has been a great help in sorting through my mental health space while being supportive, providing outside views and sharing his extensive professional experiences. In a structured way we identified together areas in my life I wanted to improve for more life satisfaction. From there we checked for  ingrained behaviours and patterns keeping me stuck in status quo. We discussed ways and methods to change and modify these behaviours. I found Eli to be a great tutor and quickly felt great levels of psychological safety with him. I would highly recommend Eli to other students.",
+      "photo": "stefanie.jpg",
+      "excerpt": "I would highly recommend Eli to other students."
+    },
+    {
+      "name": "Yukin",
+      "created": "2026-05-08T11:54:33.017Z",
+      "score": 5,
+      "lang": "en",
+      "text": "A very nice tutor!",
+      "photo": "yukin.jpg"
+    },
+    {
+      "name": "Stefan",
+      "created": "2026-04-27T15:01:23.837Z",
+      "score": 5,
+      "lang": "en",
+      "text": "Eli is such a great teacher in many ways!",
+      "photo": "stefan.jpg"
+    }
+  ]
+}

@@ -2,14 +2,19 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { config } from './config.js';
-import { createCmsTables, seedCms } from './cms.js';
 
 export function openDb(path = config.databasePath) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec(`
+    PRAGMA busy_timeout = 5000;
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS preply_feed (
+      profile TEXT PRIMARY KEY,
+      checked_at INTEGER NOT NULL,
+      snapshot TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -17,6 +22,18 @@ export function openDb(path = config.databasePath) {
       password_hash TEXT NOT NULL,
       email_verified_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS checkout_intents (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      ids TEXT NOT NULL,
+      lang TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      sent_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS event_reminders (
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      session_id TEXT NOT NULL,
+      PRIMARY KEY(user_id, session_id)
     );
     CREATE TABLE IF NOT EXISTS email_tokens (
       token_hash TEXT PRIMARY KEY,
@@ -52,7 +69,19 @@ export function openDb(path = config.databasePath) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
-  createCmsTables(db);
-  seedCms(db);
+  const highlights = `CREATE TABLE IF NOT EXISTS event_highlights (
+    event_id TEXT PRIMARY KEY NOT NULL,
+    highlight TEXT NOT NULL CHECK (highlight IN ('none', 'popular', 'choice', 'new', 'bestseller', 'limited'))
+  )`;
+  // The initial preview database allowed only the first two badges.
+  const previous = db.prepare("SELECT sql FROM sqlite_schema WHERE name = 'event_highlights'").get();
+  if (previous?.sql.includes("IN ('none', 'popular', 'choice')")) {
+    db.exec(`BEGIN IMMEDIATE;
+      ALTER TABLE event_highlights RENAME TO event_highlights_legacy;
+      ${highlights};
+      INSERT INTO event_highlights SELECT event_id, highlight FROM event_highlights_legacy;
+      DROP TABLE event_highlights_legacy;
+      COMMIT;`);
+  } else db.exec(highlights);
   return db;
 }

@@ -1,0 +1,316 @@
+.pay-page {
+  padding: 56px 0;
+  max-width: 1120px;
+}
+.pay-page h1 {
+  font-size: clamp(42px, 5vw, 65px);
+  margin-bottom: 38px;
+}
+.pay-page h2,
+.receipt h1 {
+  font-size: clamp(28px, 2.6vw, 35px);
+  margin-bottom: 10px;
+}
+.pay-page h3 {
+  font: 650 16px var(--sans);
+  letter-spacing: 0;
+  margin-bottom: 10px;
+}
+.pay-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(352px, 36%);
+  gap: 6%;
+  align-items: start;
+}
+.pay-page input[type='checkbox'],
+.pay-page input[type='radio'] {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.pay-page input:disabled {
+  cursor: not-allowed;
+}
+.pay-page label {
+  cursor: pointer;
+}
+.pick-group {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+  background: white;
+  margin-top: 16px;
+}
+.pick-group:first-of-type {
+  margin-top: 26px;
+}
+.pick-group summary {
+  list-style: none;
+  padding: 19px 20px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.pick-group summary::-webkit-details-marker {
+  display: none;
+}
+.pick-group summary small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.pick-group[open] summary svg {
+  transform: rotate(180deg);
+}
+.pick-group[open] summary {
+  background: var(--tint);
+}
+.pick,
+.check-all,
+.method,
+.customer,
+.optin {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+.pick {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pick:hover,
+.method:hover {
+  background: #f8f9ff;
+}
+.pick small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 5px;
+}
+.pick strong {
+  font-weight: 650;
+  margin-left: auto;
+}
+.pick:has(input:disabled) strong {
+  font-size: 13px;
+}
+.pick img {
+  border-radius: 6px;
+  object-fit: cover;
+  flex: none;
+}
+.check-all {
+  font-size: 14px;
+  padding-block: 13px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.pay-box {
+  background: white;
+  padding: 28px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.price-line {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+  margin: 15px 0 20px;
+  font-size: 15px;
+}
+.price-line strong {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.method {
+  padding: 13px 12px;
+  gap: 10px;
+  font-weight: 550;
+  font-size: 15px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-bottom: 9px;
+}
+.method small {
+  margin-left: auto;
+}
+.method:has(:checked) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.method:has(:disabled),
+.pick:has(:disabled),
+.check-all:has(:disabled) {
+  background: #fafafa;
+  color: #75767e;
+  cursor: not-allowed;
+}
+.customer,
+.optin {
+  font-size: 14px;
+  padding: 12px 0 0;
+  gap: 9px;
+  margin-top: 13px;
+}
+.optin {
+  align-items: start;
+  border: none;
+  padding: 0;
+}
+.optin input {
+  margin-top: 2px !important;
+}
+.pay-box .muted {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.pay-box .btn {
+  width: 100%;
+  margin-top: 15px;
+}
+.pay-box .btn + .btn {
+  margin-top: 9px;
+}
+.pay-box [role='alert']:not(:empty) {
+  color: #b72121;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.pay-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 550;
+  margin-top: 21px;
+  font-size: 15px;
+}
+.receipt {
+  max-width: 590px;
+  margin-inline: auto;
+  padding: 34px;
+}
+.receipt h1 {
+  margin-bottom: 14px;
+}
+.receipt h2 {
+  margin-top: 32px;
+  font-size: 28px;
+}
+.receipt .price-line {
+  margin-bottom: 8px;
+}
+.network {
+  font-size: 15px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fff5da;
+}
+.receipt img {
+  margin: auto;
+}
+.wallet {
+  display: flex;
+  gap: 16px;
+  background: var(--tint);
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  align-items: center;
+  justify-content: space-between;
+}
+.wallet code {
+  font: 14px/1.45 monospace;
+}
+.wallet button {
+  color: var(--accent);
+  flex: none;
+  font-size: 14px;
+}
+.receipt .field {
+  margin-top: 6px;
+}
+html:lang(ka) .method {
+  font-size: 13px;
+  gap: 6px;
+}
+@media (max-width: 1050px) {
+  .pay-grid {
+    gap: 3%;
+  }
+  .pay-box {
+    padding: 20px;
+  }
+  .pick img {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .pay-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .pay-grid > * {
+    width: 100%;
+  }
+  .pick img {
+    display: block;
+  }
+  .pay-page {
+    max-width: 650px;
+  }
+}
+@media (max-width: 570px) {
+  .pay-page {
+    padding-block: 34px;
+  }
+  .pay-page h1 {
+    margin-bottom: 24px;
+  }
+  .pick,
+  .check-all,
+  .pick-group summary {
+    padding: 14px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .pick img {
+    display: none;
+  }
+  .pick small {
+    font-size: 12px;
+  }
+  .pay-box {
+    padding: 17px;
+  }
+  .wallet {
+    align-items: start;
+    flex-direction: column;
+  }
+  .method {
+    font-size: 14px;
+    padding: 12px 9px;
+    gap: 8px;
+  }
+  .method small {
+    font-size: 11px;
+  }
+  html:lang(ka) .method {
+    flex-wrap: wrap;
+  }
+  html:lang(ka) .pay-page h2 {
+    font-size: 25px;
+  }
+}

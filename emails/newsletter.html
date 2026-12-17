@@ -1,90 +1,29 @@
 <!doctype html>
-<!--
-  Elizbar newsletter template for Brevo.
-  How to use: Brevo > Campaigns > Templates > New template > "Paste your code", paste this file.
-  Replace every [square-bracket placeholder]. Brevo fills {{ contact.FIRSTNAME }}, {{ mirror }} and {{ unsubscribe }}.
-  600px wide, tables and inline styles only, so it works in Gmail, Outlook and Apple Mail.
-  Matches the Newsletter page of the Figma file "Elizbar website flows and newsletter".
--->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="x-apple-disable-message-reformatting">
-<title>[Newsletter subject]</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>[Issue title]</title>
 </head>
-<body style="margin:0;padding:0;background:#EFE9DD;">
-<div style="display:none;max-height:0;overflow:hidden;">[Preview line: one sentence shown in the inbox before opening]</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EFE9DD;">
-<tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:#1B2430;">
-
-  <!-- Header -->
-  <tr><td style="background:#03101F;padding:28px 32px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;color:#F4EEE2;">Elizbar</td>
-      <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#9FB3C2;">[Month Year] · <a href="{{ mirror }}" style="color:#9FB3C2;">View in browser</a></td>
-    </tr></table>
-    <p style="margin:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#FF8F6B;">Applied psychology and philosophy</p>
-  </td></tr>
-
-  <!-- Greeting -->
-  <tr><td style="padding:28px 32px 8px;font-size:17px;line-height:1.6;">
-    <p style="margin:0 0 12px;">Hi {{ contact.FIRSTNAME | default : "there" }},</p>
-    <p style="margin:0;">[Two or three sentences from me: what I have been thinking about this month and what is inside this letter.]</p>
-  </td></tr>
-
-  <!-- Featured article -->
-  <tr><td style="padding:20px 32px;">
-    <img src="[https://image-link-600x300.jpg]" width="536" alt="[Describe the image]" style="display:block;width:100%;max-width:536px;height:auto;border-radius:12px;background:#D9E3E8;">
-    <p style="margin:18px 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#0A4D63;">From the blog</p>
-    <h1 style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:24px;line-height:1.25;color:#03101F;">[Article title]</h1>
-    <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">[Short summary of the article, two or three sentences.]</p>
-    <a href="[https://article-link]" style="display:inline-block;padding:11px 20px;border-radius:999px;background:#03101F;color:#F4EEE2;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;">Read the article</a>
-  </td></tr>
-
-  <!-- Upcoming webinar -->
-  <tr><td style="padding:12px 32px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0A4D63;border-radius:14px;">
-      <tr><td style="padding:24px;color:#F4EEE2;">
-        <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#FF8F6B;">Upcoming webinar</p>
-        <h2 style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:1.3;color:#FFFFFF;">[Webinar title]</h2>
-        <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#CFE0E8;">[Day, date] · [Time] (Tbilisi) · [Length] · Online</p>
-        <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">[One or two sentences on what we will explore together.]</p>
-        <p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;color:#FFFFFF;">[Price]</p>
-        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="padding:0 10px 8px 0;"><a href="[https://site/checkout.html?product=webinar-ID]" style="display:inline-block;padding:11px 20px;border-radius:999px;background:#FF8F6B;color:#111111;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:bold;text-decoration:none;">Get your ticket</a></td>
-          <td style="padding:0 0 8px;"><a href="[Google Calendar link for the webinar]" style="display:inline-block;padding:10px 18px;border-radius:999px;border:1px solid #CFE0E8;color:#F4EEE2;font-family:Arial,Helvetica,sans-serif;font-size:14px;text-decoration:none;">Add to calendar</a></td>
-        </tr></table>
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <!-- Short tip -->
-  <tr><td style="padding:20px 32px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-left:4px solid #FF8F6B;background:#FBF7F0;border-radius:0 12px 12px 0;">
-      <tr><td style="padding:18px 20px;">
-        <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#0A4D63;">A small practice for this week</p>
-        <p style="margin:0;font-size:16px;line-height:1.6;">[One short exercise or question to try this week, two or three sentences.]</p>
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <!-- Sign-off -->
-  <tr><td style="padding:8px 32px 28px;font-size:16px;line-height:1.6;">
-    <p style="margin:0;">[Closing line.]</p>
-    <p style="margin:8px 0 0;">Elizbar</p>
-  </td></tr>
-
-  <!-- Footer -->
-  <tr><td style="background:#03101F;padding:22px 32px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#9FB3C2;">
-    <p style="margin:0 0 8px;"><a href="[https://site]" style="color:#F4EEE2;">Website</a> · <a href="https://preply.com/en/tutor/321554" style="color:#F4EEE2;">Preply</a> · <a href="[https://site/account.html]" style="color:#F4EEE2;">My account</a></p>
-    <p style="margin:0 0 8px;">You get this email because you subscribed on [site name]. [Sender postal address, required by Brevo]</p>
-    <p style="margin:0;"><a href="{{ unsubscribe }}" style="color:#FF8F6B;">Unsubscribe</a></p>
-  </td></tr>
-
-</table>
+<body style="margin:0;background:#f7f7f5;color:#161926;font:16px/1.6 Arial,sans-serif">
+<!-- Adapt each issue in Brevo Campaigns and fill out all bracketed fields before sending. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:100%;background:white;text-align:left">
+<tr><td style="padding:24px 28px;border-bottom:1px solid #ddd"><strong style="font:bold 22px Georgia,serif">Elizbar Tvildiani</strong>
+<a href="{{ mirror }}" style="float:right;color:#2345c0;font-size:13px">View in browser</a></td></tr>
+<tr><td style="padding:24px 28px">
+<p style="font-size:13px;color:#2345c0">[Month and year]</p>
+<h1 style="font:normal 34px/1.2 Georgia,serif">[Issue title]</h1>
+<p>Hi {{ contact.FIRSTNAME | default : "there" }},</p>
+<p>[Share a recent conversation, a practice to try or a reading recommendation.]</p>
+<h2 style="font:normal 26px Georgia,serif">[Upcoming webinar title]</h2>
+<p>[Date, Tbilisi time, duration and price]</p>
+<p>[Who will benefit from this session and what they will learn.]</p>
+<a href="[Public webinar URL]" style="display:inline-block;background:#2345c0;color:white;text-decoration:none;border-radius:6px;padding:12px 20px">Join Webinar</a>
+<p>Elizbar</p>
 </td></tr>
-</table>
-</body>
-</html>
+<tr><td style="border-top:1px solid #ddd;padding:20px 28px;color:#595d67;font-size:13px">
+<p>You subscribed to updates from Elizbar Tvildiani.<br>[Sender postal address]</p>
+<a href="{{ unsubscribe }}" style="color:#2345c0">Unsubscribe</a>
+</td></tr></table></td></tr></table>
+</body></html>
