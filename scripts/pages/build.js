@@ -16,10 +16,11 @@ const { createApp } = await import('../../server/index.js');
 const { openDb } = await import('../../server/db.js');
 const { sessions, modules } = await import('../../server/catalog.js');
 const { translator } = await import('../../server/ui.js');
+const { robots, sitemap } = await import('../../server/seo.js');
 const { checkoutPage } = await import('./checkout.js');
 
 const routes = new Set([
-  '/v2', '/webinars', '/modules', '/about', '/terms', '/privacy', '/signin', '/signup', '/forgot', '/checkout',
+  '/', '/webinars', '/modules', '/about', '/terms', '/privacy', '/signin', '/signup', '/forgot', '/checkout',
   ...sessions.map(s => '/webinars/' + s.id),
   ...modules.map(m => '/modules/' + m.id),
 ]);
@@ -29,8 +30,8 @@ const indexed = new Set();
 
 function pagePath(url, lang) {
   const { pathname, searchParams } = url;
-  let path = pathname === '/' || pathname === '/v2' ? '' : pathname.slice(1) + '/';
-  if (pathname === '/webinars') {
+  let path = pathname === '/' ? '' : pathname.slice(1) + '/';
+  if (pathname === '/webinars' || pathname === '/modules') {
     const group = searchParams.get('group');
     const page = Number(searchParams.get('page'));
     if (group) path += 'group/' + group + '/';
@@ -45,18 +46,20 @@ function link(href, lang) {
   if (!href.startsWith('/') && !href.startsWith(origin)) return href;
   const url = new URL(href, origin);
   const path = url.pathname;
-  if (path.startsWith('/media/') || path === '/symbol.svg' || /\.(css|js)$/.test(path)) {
+  if (path.startsWith('/media/') || path.startsWith('/fonts/') || path === '/symbol.svg' || /\.(css|js)$/.test(path)) {
     files.add(path.slice(1));
     return root + path.slice(1);
   }
   if (path !== '/' && !routes.has(path)) throw Error('Unexpected public route ' + path);
-  if (path === '/webinars') {
+  if (path === '/webinars' || path === '/modules') {
     const options = new URLSearchParams(url.searchParams);
     options.delete('lang');
     if (options.get('page') === '1') options.delete('page');
     if (options.size) routes.add(path + '?' + options);
   }
-  const locale = url.searchParams.get('lang') || lang;
+  // Absolute URLs from the renderer are already localized. English canonical,
+  // x-default and structured links have no lang query, even on Georgian pages.
+  const locale = url.searchParams.get('lang') || (href.startsWith(origin) ? 'en' : lang);
   url.searchParams.delete('lang');
   const query = path === '/checkout' ? url.search : '';
   return root + pagePath(url, locale) + query + url.hash;
@@ -96,7 +99,11 @@ function render(html, lang) {
       'Subscriptions are unavailable in this preview.', 'ამ ვერსიაში გამოწერა მიუწვდომელია.'
     ));
 
-    for (const key of ['href', 'src', 'srcset']) {
+    for (const key of ['srcset', 'imagesrcset']) {
+      const value = attr(key);
+      if (value) set(key, value.replace(/(^|,\s*)(\/media\/[^\s,]+)/g, (_, prefix, src) => prefix + link(src, lang)));
+    }
+    for (const key of ['href', 'src']) {
       const value = attr(key);
       if (!value) continue;
       const next = link(value, lang);
@@ -125,7 +132,11 @@ async function savePage(path, html) {
 }
 
 async function assets() {
-  // Export only files referenced by the public pages and the two animated scenes.
+  // The motion scripts and alternate illustrations load on first interaction.
+  await cp('node_modules/gsap/dist/gsap.min.js', join(out, 'gsap.js'));
+  await cp('public/card-waves.js', join(out, 'card-waves.js'));
+  await cp('public/card-color.js', join(out, 'card-color.js'));
+  await cp('public/media/hover', join(out, 'media/hover'), { recursive: true });
   for (const scene of ['athena', 'mind']) {
     const dir = 'media/v2/' + scene;
     await cp('public/' + dir, join(out, dir), { recursive: true });
@@ -171,13 +182,13 @@ try {
       }
       const rendered = render(html, lang);
       await savePage(pagePath(url, lang), rendered);
-      if (route === '/v2') await savePage((lang === 'ka' ? 'ka/' : '') + 'v2/', rendered);
+      if (route === '/') await savePage((lang === 'ka' ? 'ka/' : '') + 'v2/', rendered);
       if (route === '/webinars') await savePage((lang === 'ka' ? 'ka/' : '') + 'services/', rendered);
     }
   }
   await assets();
-  const urls = [...indexed].map(url => '<url><loc>' + url + '</loc></url>');
-  await writeFile(join(out, 'sitemap.xml'), '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls.join('') + '</urlset>');
+  await writeFile(join(out, 'sitemap.xml'), sitemap(indexed));
+  await writeFile(join(out, 'robots.txt'), robots(site.origin + root.slice(0, -1)));
   await writeFile(join(out, '.nojekyll'), '');
   console.log('Built ' + pages.size + ' public pages under ' + root);
 } finally {

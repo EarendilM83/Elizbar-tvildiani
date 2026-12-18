@@ -11,7 +11,8 @@ function createHeroScene(host, reduced, { name, width, height, build, sunOffset 
   const scenery = document.createElement('div');
   scenery.className = prefix + 'layers';
   film.append(scenery);
-  let pending, activeClock, draw, request, lastTime = -1, sun;
+  let pending;
+  let activeClock, draw, request, lastTime = -1, sun;
 
   function place(node, role, x, y, w, h) {
     node.className = prefix + role;
@@ -37,6 +38,7 @@ function createHeroScene(host, reduced, { name, width, height, build, sunOffset 
   async function image(file) {
     const img = new Image();
     img.alt = '';
+    img.fetchPriority = 'low';
     img.decoding = 'async';
     img.draggable = false;
     img.src = base + file + '.webp';
@@ -45,10 +47,11 @@ function createHeroScene(host, reduced, { name, width, height, build, sunOffset 
   }
 
   async function load() {
-    const track = fetch(base + 'track.json').then(response => response.json());
+    // Give the visible still a chance to decode before requesting the large animation atlas.
+    await host.querySelector('picture img').decode().catch(() => {});
+    const track = fetch(base + 'track.json', { priority: 'low' }).then(response => response.json());
     draw = await build({ place, surface, image, track });
     host.append(film);
-    sync(activeClock);
   }
 
   function scrollSun() {
@@ -71,11 +74,14 @@ function createHeroScene(host, reduced, { name, width, height, build, sunOffset 
     }
   }
 
-  function sync(clock) {
+  function sync(clock, resume) {
     cancelAnimationFrame(request);
     activeClock = clock;
-    if (!pending && !reduced.matches) {
-      pending = load().catch(() => host.classList.remove(ready));
+    if (clock && !pending && !reduced.matches) {
+      // Wait for the first motion frame before autoplay. Explicit play or
+      // navigation still works while loading, and errors leave the still usable.
+      clock.pause();
+      pending = load().catch(() => host.classList.remove(ready)).finally(resume);
     }
     if (!draw) return;
     if (reduced.matches) {
@@ -92,7 +98,7 @@ function createHeroScene(host, reduced, { name, width, height, build, sunOffset 
   return { sync };
 }
 
-function createPortalScene(host, reduced) {
+function createPortalScene(host, reduced, slideSeconds) {
   const engine = window.portalMotion;
   if (!engine) return null;
   const sky = { x: 517, y: 103, w: 225, h: 509 };
@@ -115,8 +121,9 @@ function createPortalScene(host, reduced) {
     place(foreground, 'foreground', 0, 0, 1280, 1024);
     const walker = surface('traveler', 504, 412, 396, 612, 2);
     const all = () => true;
-    // Hold the landing pose while the birds and clouds keep moving.
-    const end = (route.frames.length - 1) / route.fps;
+    // Fit the full walk before a two-second landing. Keep the sky on real time.
+    const end = slideSeconds - 2;
+    const walkRate = (route.frames.length - 1) / route.fps / end;
     let landed = false;
     return (t, refreshSky) => {
       if (refreshSky) {
@@ -126,7 +133,7 @@ function createPortalScene(host, reduced) {
       if (landed && t >= end) return;
       landed = t >= end;
       walker.clearRect(504, 412, 396, 612);
-      engine.walk(walker, atlas, route, t);
+      engine.walk(walker, atlas, route, t * walkRate);
     };
   }
   return createHeroScene(host, reduced, {

@@ -1,0 +1,200 @@
+/* Keep the appearance control beside the desktop language selector and outside
+   the compact menu, with the same hit area in either theme. */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+html:not([data-theme]) .theme-toggle { visibility: hidden; }
+.theme-toggle svg + svg,
+[data-theme='night'] .theme-toggle svg:first-child { display: none; }
+[data-theme='night'] .theme-toggle svg + svg { display: block; }
+.theme-toggle:hover { background: var(--tint); }
+@media (min-width: 981px) {
+  .mast .site-nav { margin-inline: auto; white-space: nowrap; }
+  .mast .theme-toggle { order: 1; margin-right: -12px; }
+  .mast .site-actions { order: 2; }
+}
+@media (min-width: 981px) and (max-width: 1340px) {
+  .mast { gap: 10px; }
+  .mast .theme-toggle { margin-right: -6px; }
+  .mast .site-actions { gap: 12px; }
+  .mast .language { padding-right: 12px; }
+  .mast .nav-signup { padding-inline: 14px; }
+  .mast .site-nav { gap: clamp(12px, 1.8vw, 20px); }
+  .mast:lang(ka) .site-nav { gap: 17px; }
+  .mast:lang(ka) .nav-signup { font-size: 14px; }
+}
+@media (min-width: 981px) and (max-width: 1110px) {
+  .mast:lang(ka) .site-nav { gap: 11px; }
+  .mast:lang(ka) .nav-signup { font-size: 13px; padding-inline: 11px; }
+  .mast:lang(ka) .site-actions { font-size: 13px; gap: 10px; }
+  .mast:lang(ka) .language { padding-right: 10px; }
+  .mast:lang(ka) .language summary svg:first-child { display: none; }
+  .mast:lang(ka) .theme-toggle { margin-left: -6px; }
+}
+@media (max-width: 980px) {
+  .mast .theme-toggle { margin-left: auto; margin-right: -6px; }
+}
+
+/* A <source> inside a display:contents picture must not occupy a grid cell. */
+.edition source { display: none; }
+
+/* The day and night files have different intrinsic proportions. Reserve the
+   same image slots before download and while switching between them. */
+.edition .letter-art { aspect-ratio: 3 / 2; object-fit: cover; }
+.edition .article-art { aspect-ratio: 478 / 267; object-fit: cover; }
+
+html[data-theme='night'] {
+  color-scheme: dark;
+  --paper: #0b212d;
+  --surface: #152d39;
+  --ink: #f5fafa;
+  --muted: #bdcfd8;
+  --line: #2c4956;
+  --accent: #78e1d4;
+  --label: var(--accent);
+  --tint: #144442;
+  --outline: #547483;
+  --moon: radial-gradient(circle at 81% 40%, #949a8a18 0 2.8%, transparent 3.4%),
+    radial-gradient(circle at 72% 31%, #a3a18a17 0 5.5%, transparent 6.3%),
+    radial-gradient(circle at 76% 64%, #c3bc9d26 0 10%, transparent 13%),
+    radial-gradient(circle at 38% 42%, #fffbea, #eeeada 69%, #e7ddc0);
+}
+[data-theme='night'] :focus-visible { outline-color: var(--accent); }
+[data-theme='night'] ::selection { background: var(--accent); color: var(--paper); }
+[data-theme='night'] .theme-toggle { color: #f6e4b5; }
+[data-theme='night'] .theme-toggle:hover { color: #fff8dc; }
+[data-theme='night'] :is(.skip, .site-pop > div, .program, .review-rating, .review-card, .join-box, .field, .event-type) {
+  background: var(--surface);
+}
+[data-theme='night'] :is(.lede, .bio p, .letter p, .reading article > p, .reading ul) {
+  color: var(--muted);
+}
+[data-theme='night'] .field::placeholder { color: var(--muted); }
+[data-theme='night'] :is(.stats, .stats > div, .language) { border-color: var(--line); }
+[data-theme='night'] :is(.btn-outline, .filters a, .pager a, .schools span, .meet-trigger span, .field) {
+  border-color: var(--outline);
+}
+[data-theme='night'] :is(.btn-outline, .filters a, .pager a):hover { border-color: var(--accent); }
+[data-theme='night'] :is(.btn-primary, .user-toggle b, .filters [aria-current], .pager [aria-current]) {
+  color: var(--paper);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+[data-theme='night'] .btn-primary:not([disabled]):hover { background: #9eeddf; color: var(--paper); }
+[data-theme='night'] .btn-primary:not([disabled]):active { background: #5bcbbd; }
+[data-theme='night'] .mobile-language a[aria-current] { background: var(--paper); }
+[data-theme='night'] .mobile-toggle[aria-expanded='false'] { background: none; }
+[data-theme='night'] .mobile-toggle[aria-expanded='false'] svg:first-child { visibility: visible; }
+[data-theme='night'] :is(.brand img, .doorway, .stage-label img) {
+  filter: brightness(0) saturate(100%) invert(84%) sepia(28%) saturate(746%) hue-rotate(115deg) brightness(97%);
+}
+[data-theme='night'] .stage-actions .btn-primary picture { filter: brightness(0); }
+[data-theme='night'] .stage-meta img { filter: brightness(0) invert(1); }
+[data-theme='night'] .stage-meta > * + *::before { background: var(--outline); }
+[data-theme='night'] .stage-dot { background: #96b4bf; }
+[data-theme='night'] [aria-pressed='true'] .stage-dot { background: var(--tint); }
+[data-theme='night'] .review-initial { background: var(--tint); color: var(--accent); }
+[data-theme='night'] .art button.event-highlight {
+  background: var(--surface);
+  color: #ffad79;
+}
+[data-theme='night'] .event-highlight[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px currentColor, 0 0 0 2px var(--surface);
+}
+[data-theme='night'] .event-reason { color: var(--paper); }
+[data-theme='night'] .letter-art { border-radius: 12px; }
+[data-theme='night'] .film { background: #091924; }
+
+/* Keep the existing motion clock, layer order and scroll transforms. Paint the
+   moon inside the moving disc's box without replacing its source image. */
+[data-theme='night'] :is(.mind-film, .mind-poster) { mix-blend-mode: normal; }
+[data-theme='night'] :is(.mind-sun, .portal-sun) {
+  object-fit: none;
+  object-position: 5000px 5000px;
+  border-radius: 50%;
+  background: var(--moon);
+  box-shadow: 0 0 44px #fffce52b;
+}
+[data-theme='night'] :is(.mind-orbit, .mind-birds, .portal-birds) {
+  filter: invert(1) sepia(.22) hue-rotate(156deg) brightness(.91);
+}
+[data-theme='night'] .mind-star { filter: invert(1) sepia(1) saturate(2); }
+[data-theme='night'] :is(.mind-clouds, .portal-clouds, .portal-sky) {
+  filter: brightness(.76) saturate(.65);
+}
+[data-theme='night'] :is(.mind-marble, .portal-foreground) {
+  filter: saturate(.72) sepia(.09) hue-rotate(167deg);
+}
+[data-theme='night'] :is(.mind-layers, .portal) {
+  background-image: radial-gradient(circle at 8% 32%, #adcdd6 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 65% 78%, #9bbeca92 0 .65px, transparent 1px),
+    radial-gradient(circle at 28% 20%, #cee7ec9e 0 .7px, transparent 1.2px);
+  background-size: 197px 167px, 119px 131px, 241px 119px;
+}
+[data-theme='night'] .portal {
+  background-color: var(--paper);
+}
+[data-theme='night'] .portal::before { opacity: .58; }
+[data-theme='night'] .portal::after {
+  background: radial-gradient(ellipse at 59% 53%, #314d9560, transparent 69%);
+  mix-blend-mode: screen;
+  z-index: -1;
+}
+[data-theme='night'] .portal-back {
+  filter: contrast(1.68) grayscale(1) invert(1) brightness(.52) sepia(.2) hue-rotate(175deg);
+  mask-image: linear-gradient(90deg, transparent 60%, black 88%), linear-gradient(transparent 52%, black 68%, black 85%, transparent);
+  mask-composite: intersect;
+}
+@media (min-width: 741px) {
+  [data-theme='night'] .portal-layers::after {
+    background: linear-gradient(transparent, var(--paper) 99%);
+  }
+}
+
+/* Fallback for the first frame and reduced motion.
+   The poster uses the same 1280 × 1024 artboard as the moving portal. */
+.welcome-palette { position: absolute; pointer-events: none; }
+[data-theme='night'] .mind-poster img { filter: url(#night-paper); }
+[data-theme='night'] .portal:not(.portal-ready) > picture {
+  position: absolute;
+  bottom: 0;
+  left: max(50%, 100% - 59.625cqh);
+  width: 119.25cqh;
+  aspect-ratio: 5 / 4;
+  transform: translateX(-50%);
+}
+[data-theme='night'] .portal:not(.portal-ready) > picture::before {
+  content: '';
+  position: absolute;
+  left: 49.375%;
+  top: 1.465%;
+  width: 29.06%;
+  aspect-ratio: 1;
+  background: var(--moon);
+  border-radius: 50%;
+  box-shadow: 0 0 44px #fffce52b;
+}
+[data-theme='night'] .portal:not(.portal-ready) .portal-poster {
+  width: 100%;
+  transform: none;
+  inset: 0;
+  filter: brightness(.92) saturate(.74);
+  mask-image: linear-gradient(black 76%, transparent 99%), var(--portal-sides),
+    url(/media/v2/athena/front.webp), linear-gradient(black 0 0);
+  mask-size: 100% 100%, 100% 100%, 100% 100%, 17.58% 49.71%;
+  mask-position: 0 0, 0 0, 0 0, 49% 20%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect, intersect, add;
+}
+@media (max-width: 740px) {
+  [data-theme='night'] .portal:not(.portal-ready) > picture {
+    width: min(100%, 105cqh);
+    left: 50%;
+    top: 2%;
+    bottom: auto;
+  }
+}

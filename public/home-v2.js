@@ -5,17 +5,16 @@
   const track = stage.querySelector('.stage-slides');
   const slides = [...track.children];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const welcomeDuration = 10_000;
-  const webinarDuration = 12_000 + 2_000; // Climb, then rest beneath Athena's hand.
+  const slideDuration = 10_000;
   const mind = window.createMindScene?.(stage.querySelector('.sculpture'), reduced);
   // After the featured webinar ends there is no picker. Play the welcome once.
   if (!picker) {
     if (!mind) return;
-    const intro = stage.animate([], { duration: welcomeDuration, fill: 'both' });
+    const intro = stage.animate([], { duration: slideDuration, fill: 'both' });
     const syncIntro = () => {
       if (reduced.matches || document.hidden || document.querySelector('dialog[open]')) intro.pause();
-      else if (intro.currentTime < welcomeDuration) intro.play();
-      mind.sync(intro);
+      else if (intro.currentTime < slideDuration) intro.play();
+      mind.sync(intro, syncIntro);
     };
     reduced.addEventListener('change', syncIntro);
     document.addEventListener('visibilitychange', syncIntro);
@@ -25,7 +24,7 @@
     return;
   }
   const dots = [...picker.querySelectorAll('[aria-controls]')];
-  const portal = window.createPortalScene?.(stage.querySelector('.portal'), reduced);
+  const portal = window.createPortalScene?.(stage.querySelector('.portal'), reduced, slideDuration / 1000);
   let paused = reduced.matches;
   let visible = true;
   let current = 0;
@@ -36,8 +35,8 @@
   picker.hidden = false;
 
   function syncArtwork() {
-    mind?.sync(current === 0 ? progress : null);
-    portal?.sync(current === 1 ? progress : null);
+    mind?.sync(current === 0 ? progress : null, syncClock);
+    portal?.sync(current === 1 ? progress : null, syncClock);
   }
 
   // One animation is both the visible countdown and the clock for the next slide.
@@ -54,7 +53,7 @@
     const fill = dots[current].querySelector('.stage-dot span');
     progress = fill.animate(
       [{ transform: 'scaleX(.08)' }, { transform: 'scaleX(1)' }],
-      { duration: current === 0 ? welcomeDuration : webinarDuration, fill: 'both' }
+      { duration: slideDuration, fill: 'both' }
     );
     progress.pause();
     progress.onfinish = () => go(current + 1, true);
@@ -240,14 +239,15 @@
   });
 
   resetClock();
-  setPaused(paused);
   if (new URLSearchParams(location.search).get('slide') === 'webinar') go(1);
+  else setPaused(paused);
   reduced.addEventListener('change', () => setPaused(reduced.matches));
   document.addEventListener('visibilitychange', syncClock);
   document.addEventListener('focusin', syncClock);
   track.addEventListener('focusout', () => queueMicrotask(syncClock));
   document.querySelector('.meet').addEventListener('close', syncClock);
   new IntersectionObserver(([entry]) => {
+    if (visible === entry.isIntersecting) return;
     visible = entry.isIntersecting;
     syncClock();
   }).observe(stage);

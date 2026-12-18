@@ -1,18 +1,4 @@
 /* Landing */
-.hero {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.2%;
-  padding: clamp(48px, 4.1vw, 68px) 0 54px;
-}
-.hero-art {
-  width: 104%;
-  max-width: none;
-  height: auto;
-  mix-blend-mode: multiply;
-  justify-self: center;
-}
 .eyebrow {
   display: flex;
   align-items: center;
@@ -30,19 +16,6 @@
   height: 2px;
   background: currentColor;
 }
-.hero h1 {
-  font-size: clamp(64px, 6.45vw, 92px);
-  font-weight: 450;
-  line-height: 1.015;
-  letter-spacing: -0.041em;
-  margin: 28px 0 19px;
-}
-.hero em {
-  font-weight: 430;
-  color: var(--accent);
-  letter-spacing: -0.038em;
-}
-.hero p,
 .lede,
 .bio p {
   font-size: clamp(17px, 1.44vw, 20px);
@@ -51,41 +24,6 @@
   letter-spacing: -0.018em;
   max-width: 495px;
   text-wrap: pretty;
-}
-.hero-actions {
-  margin-top: 32px;
-  display: flex;
-  align-items: center;
-  gap: 30px;
-}
-.hero-actions .btn {
-  font-size: 16px;
-  min-height: 54px;
-  gap: 16px;
-  padding: 14px 25px;
-}
-.hero-actions button {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font-weight: 600;
-  font-size: 16px;
-  white-space: nowrap;
-}
-.hero-actions span {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  border: 1px solid #a6a7ae;
-}
-.hero-actions span svg {
-  fill: currentColor;
-  margin-left: 2px;
-}
-.hero-actions button:hover span {
-  border-color: currentColor;
 }
 .stats {
   margin: 0;
@@ -188,8 +126,20 @@
 .art img {
   width: 100%;
   height: auto;
+  object-fit: cover;
   transition: transform 0.45s;
 }
+picture.edition { display: contents; }
+.tile .art img { aspect-ratio: 478 / 267; }
+.series-grid .tile .art img { aspect-ratio: 1672 / 941; }
+.cover-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.cover-scene canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .event-type,
 .event-highlight {
   position: absolute;
@@ -298,7 +248,7 @@
     padding-inline: 6px;
   }
 }
-.tile:has(.tile-info:hover) img {
+.tile:has(.tile-info:hover) .art:not([data-cover-motion]) img {
   transform: scale(1.045);
 }
 .tile-info {
@@ -1139,13 +1089,6 @@ html:has(#review-dialog[open]) {
 .books p {
   margin-top: 9px;
 }
-html:lang(ka) .hero h1 {
-  font-size: clamp(48px, 4.45vw, 68px);
-  line-height: 1.21;
-}
-html:lang(ka) .hero p {
-  font-size: 17px;
-}
 html:lang(ka) .tile h3 {
   font-size: 25px;
 }
@@ -1156,20 +1099,6 @@ html:lang(ka) .stats dd {
   font-size: 14px;
 }
 @media (max-width: 1100px) {
-  .hero h1 {
-    font-size: 6.35vw;
-  }
-  .hero-actions {
-    gap: 18px;
-  }
-  .hero-actions .btn,
-  .hero-actions button {
-    font-size: 15px;
-    gap: 9px;
-  }
-  .hero-actions .btn {
-    padding-inline: 19px;
-  }
   .stats dt {
     gap: 12px;
     font-size: 31px;
@@ -1194,22 +1123,6 @@ html:lang(ka) .stats dd {
   }
 }
 @media (max-width: 910px) {
-  .hero-actions .btn,
-  .hero-actions button {
-    font-size: 14px;
-  }
-  .hero-actions .btn {
-    padding-inline: 15px;
-    min-height: 47px;
-  }
-  .hero-actions {
-    gap: 14px;
-    margin-top: 22px;
-    flex-wrap: wrap;
-  }
-  .hero p {
-    font-size: 16px;
-  }
   .eyebrow {
     font-size: 11px;
   }
@@ -1280,27 +1193,6 @@ html:lang(ka) .stats dd {
   }
 }
 @media (max-width: 740px) {
-  .hero {
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-    padding: 46px 0 30px;
-  }
-  .intro {
-    width: 100%;
-  }
-  .hero h1 {
-    font-size: clamp(46px, 13.2vw, 75px);
-    margin: 23px 0 15px;
-  }
-  .hero-art {
-    width: 88%;
-    max-width: 410px;
-    align-self: center;
-  }
-  .hero p {
-    font-size: 17px;
-  }
   .stats {
     grid-template-columns: 1fr 1fr;
     gap: 26px 0;
@@ -1382,12 +1274,6 @@ html:lang(ka) .stats dd {
   .meet {
     padding: 16px;
   }
-  html:lang(ka) .hero h1 {
-    font-size: clamp(30px, 9.1vw, 52px);
-  }
-  html:lang(ka) .hero p {
-    font-size: 15px;
-  }
   html:lang(ka) .reading h1 {
     font-size: 30px;
   }
@@ -1396,21 +1282,6 @@ html:lang(ka) .stats dd {
   }
 }
 @media (max-width: 400px) {
-  .hero-actions .btn {
-    padding-inline: 13px;
-  }
-  .hero-actions {
-    gap: 11px;
-  }
-  .hero-actions span {
-    width: 30px;
-    height: 30px;
-  }
-  .hero-actions button,
-  .hero-actions .btn {
-    font-size: 13px;
-    gap: 5px;
-  }
   .stats dd {
     font-size: 12px;
   }

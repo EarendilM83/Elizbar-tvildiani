@@ -12,6 +12,7 @@
     "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
     "build:pages": "node --disable-warning=ExperimentalWarning scripts/pages/build.js",
     "test:pages": "node test/pages.mjs",
+    "test:cards": "node --disable-warning=ExperimentalWarning test/card-motion.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "test:browser": "node --disable-warning=ExperimentalWarning test/browser.mjs"
   },
@@ -20,8 +21,10 @@
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource-variable/noto-sans-georgian": "^5.3.2",
     "@fontsource-variable/noto-serif-georgian": "^5.3.2",
+    "compression": "^1.8.2",
     "express": "^4.21.2",
     "google-auth-library": "^11.4.1",
+    "gsap": "^3.15.1",
     "lucide": "^1.94.0",
     "qrcode": "^1.5.4",
     "stripe": "^17.7.0"

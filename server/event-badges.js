@@ -1,6 +1,18 @@
 import { groupFor } from './catalog.js';
 import { highlightMeta } from './event-highlights.js';
-import { cover, esc, icon, translator } from './ui.js';
+import { artSources, cover, esc, icon, translator } from './ui.js';
+
+const animatedCovers = new Set([1, 2, 3, 'communication-and-conflict', 'self-awareness']);
+
+// The browser picks one edition. A stored preference can override the system setting.
+export function nightSource(art, sizes) {
+  const file = '/media/night/' + esc(art);
+  const responsive = ['communication-and-conflict', 'self-awareness', 'newsletter'].includes(art);
+  const candidates = responsive
+    ? `srcset="${file}-720.webp 720w, ${file}.webp 959w" sizes="${sizes}"`
+    : `srcset="${file}.webp"`;
+  return `<source data-night media="(prefers-color-scheme: dark)" ${candidates}>`;
+}
 
 function typeLabel(item, lang) {
   const t = translator(lang);
@@ -12,7 +24,7 @@ function typeLabel(item, lang) {
   return t(`Webinar series · ${n} of ${count}`, `ვებინარების სერია · ${n}/${count}`);
 }
 
-export function eventArt(item, lang, highlights) {
+export function eventArt(item, lang, highlights, priority = false) {
   const highlight = highlightMeta(highlights.get(item.id), lang);
   const tooltipId = 'event-reason-' + esc(item.id);
   const badge = highlight
@@ -22,6 +34,10 @@ export function eventArt(item, lang, highlights) {
         <strong aria-hidden="true">${esc(highlight.label)}</strong>${esc(highlight.reason)}
       </span>`
     : '';
-  return `<div class="art"><img src="${cover(item)}" alt="" loading="lazy" width="478" height="267">
+  const motion = animatedCovers.has(item.art) ? ` data-cover-motion="${item.art}"` : '';
+  const sizes = '(max-width: 740px) 91vw, min(45vw, 590px)';
+  return `<div class="art"${motion}><picture>${nightSource(item.art, sizes)}
+    <img src="${cover(item)}" alt="" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} width="478" height="267"
+    ${artSources(item.art, sizes)}></picture>
     <span class="event-type">${typeLabel(item, lang)}</span>${badge}</div>`;
 }

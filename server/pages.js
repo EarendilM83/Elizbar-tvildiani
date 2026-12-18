@@ -1,15 +1,23 @@
 import { modules, sessions, byId, groupFor } from './catalog.js';
 import { config } from './config.js';
-import { esc, translator, layout, dateLabel, icon, cover, money } from './ui.js';
+import { publicUrl, robots, sitemap } from './seo.js';
+import { esc, translator, layout, dateLabel, icon, cover, artSources } from './ui.js';
 import { getAccess } from './orders.js';
 import { getEventHighlights } from './event-highlights.js';
-import { eventArt } from './event-badges.js';
-import { homeVariant } from './home-v2.js';
+import { eventArt, nightSource } from './event-badges.js';
+import { homeSections } from './home-v2.js';
 import { preply } from './preply.js';
 import { legalDraft } from './legal.js';
 
 const pageSize = 6;
 const route = (item) => (item.sessionIds ? '/modules/' : '/webinars/') + item.id;
+const catalogPath = (series, page) =>
+  (series ? '/modules' : '/webinars') + (page > 1 ? '?page=' + page : '');
+const instructor = (lang) => ({
+  '@type': 'Person',
+  name: lang === 'ka' ? 'ელიზბარ ტვილდიანი' : 'Elizbar Tvildiani',
+  url: publicUrl('/about', lang),
+});
 const idList = (item) => item.sessionIds || [item.id];
 const expired = (s) => Date.parse(s.startsAt) + s.durationMin * 60000 <= Date.now();
 
@@ -112,7 +120,8 @@ function reviews(t, profile) {
 
 function newsletter(t) {
   return `<section class="block letter">
-    <img class="letter-art" src="/media/newsletter.webp" alt="" width="720" height="480" loading="lazy">
+    <picture class="edition">${nightSource('newsletter', 'min(30vw, 230px)')}
+      <img class="letter-art" src="/media/newsletter.webp" alt="" width="720" height="480" loading="lazy"></picture>
     <div><h2>${t('A note from Elizbar', 'წერილი ელიზბარისგან')}</h2>
     <p>${t('Get new webinar dates, reading&nbsp;notes and occasional offers.', 'მიიღე ვებინარების განრიგი, საკითხავი მასალა და შეთავაზებები.')}</p></div>
     <form data-news><div><input class="field" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="${t('Your email address', 'შენი ელფოსტა')}" aria-label="${t('Email address', 'ელფოსტა')}">
@@ -120,57 +129,51 @@ function newsletter(t) {
     <small role="status">${t('Unsubscribe anytime.', 'გამოწერის გაუქმება ნებისმიერ დროს შეგიძლია.')}</small></form></section>`;
 }
 
-function card(item, lang, highlights) {
+function card(item, lang, highlights, priority) {
   const t = translator(lang);
   const series = item.sessionIds;
-  return `<article class="tile">${eventArt(item, lang, highlights)}
+  return `<article class="tile">${eventArt(item, lang, highlights, priority)}
     <a class="tile-info" href="${route(item)}"><div>${icon('calendar-days', 16)} ${expired(item) ? t('Recap', 'შეჯამება') : dateLabel(item, lang).split(/,? \d\d:\d\d/)[0]}
     <i></i>${series ? series.length + t(' weeks', ' კვირა') : item.durationMin + t(' min', ' წთ')}</div>
     <h3>${item.title[lang]}</h3><p>${item.description[lang]}</p>
-    <div class="tile-bottom"><strong>${money(item.priceCents)}</strong>${icon('arrow-up-right', 23)}</div></a></article>`;
+    <div class="tile-bottom"><strong>${series ? t('View module', 'მოდულის ნახვა') : t('View webinar', 'ვებინარის ნახვა')}</strong>${icon('arrow-up-right', 23)}</div></a></article>`;
 }
 
-function listing(items, lang, highlights) {
-  return `<div class="tile-grid${items[0]?.sessionIds ? ' series-grid' : ''}">${items.map((item) => card(item, lang, highlights)).join('')}</div>`;
+function listing(items, lang, highlights, aboveFold = false) {
+  return `<div class="tile-grid${items[0]?.sessionIds ? ' series-grid' : ''}">${items.map((item, i) => card(item, lang, highlights, aboveFold && i === 0)).join('')}</div>`;
 }
 
-function home(req, db, profile, variant) {
+function home(req, db, profile) {
   const lang = req.lang,
     t = translator(lang);
   const upcoming = sessions.filter((s) => !expired(s));
   const highlights = getEventHighlights(db);
-  const alternate = variant?.(req, db, upcoming, highlights);
-  const cards = alternate?.listing ?? ((items) => listing(items, lang, highlights));
-  const intro = alternate ? alternate.hero + '<div class="container">' : `<div class="container">
-    <section class="hero">
-    <div class="intro">
-      <div class="eyebrow">${t('With Elizbar Tvildiani', 'ელიზბარ ტვილდიანთან ერთად')}</div>
-      <h1>${t('Psychology for<br><em>everyday life.</em>', 'ფსიქოლოგია<br><em>ყოველდღიურ ცხოვრებაში</em>')}</h1>
-      <p>${t('Join live webinars on communication, conflict, and the patterns that shape how we think and relate to others.', 'შემოგვიერთდი ონლაინ ვებინარებზე და გაიგე, რა გავლენას ახდენს ჩვენი ფიქრები და ჩვევები ურთიერთობებზე.')}</p>
-      <div class="hero-actions"><a class="btn btn-primary" href="/webinars">${t('Explore webinars', 'ვებინარები')} ${icon('arrow-up-right', 19)}</a>
-      <button type="button" data-meet><span>${icon('play', 16)}</span> ${t('Meet Elizbar', 'გაიცანი ელიზბარი')}</button></div>
-    </div>
-    <img class="hero-art" src="/media/mind.webp" width="1402" height="1122" alt="" fetchpriority="high">
-    </section>`;
-  const body = `${intro}
+  const { hero, listing: cards } = homeSections(req, db, upcoming, highlights);
+  const body = `${hero}<div class="container">
     <dialog class="meet"><div><h3>${t('Meet Elizbar', 'გაიცანი ელიზბარი')}</h3><button aria-label="${t('Close', 'დახურვა')}" data-close>${icon('x', 24)}</button></div>${video(t)}</dialog>
     ${stats(t, profile)}
-    <section class="block"><div class="section-head"><h2>${upcoming.length ? t('Upcoming events', 'მომავალი ღონისძიებები') : t('Webinars', 'ვებინარები')}</h2>
+    <section class="block" id="upcoming"><div class="section-head"><h2>${upcoming.length ? t('Upcoming events', 'მომავალი ღონისძიებები') : t('Webinars', 'ვებინარები')}</h2>
     <a class="forward" href="/webinars">${t('View all webinars', 'ყველა ვებინარი')} ${icon('arrow-right', 19)}</a></div>
     ${cards((upcoming.length ? upcoming : sessions).slice(0, 3))}</section>
-    <section class="block"><div class="section-head"><h2>${t('Learning modules', 'სასწავლო მოდულები')}</h2>
+    <section class="block" id="learning-modules"><div class="section-head"><h2>${t('Learning modules', 'სასწავლო მოდულები')}</h2>
     <a class="forward" href="/modules">${t('View all modules', 'ყველა მოდული')} ${icon('arrow-right', 19)}</a></div>
     ${cards(modules.slice(0, 2))}</section>
     ${reviews(t, profile)}${newsletter(t)}</div>`;
   return {
     body,
     title: t('Psychology for everyday life', 'ფსიქოლოგია ყოველდღიურ ცხოვრებაში'),
-    script: 'reviews',
+    description: t(
+      'Join Elizbar Tvildiani’s live psychology webinars and learning modules on decision-making, communication and conflict. Explore upcoming sessions.',
+      'შემოუერთდი ელიზბარ ტვილდიანის ფსიქოლოგიის ონლაინ ვებინარებს. გაეცანი კომუნიკაციის, კონფლიქტებისა და გადაწყვეტილებების მიღების თემებს და შეხვედრების განრიგს.'
+    ),
+    canonicalPath: '/',
+    css: ['learn', 'home-v2'],
+    script: ['reviews', 'portal-motion', 'mind-motion', 'portal-scene', 'home-v2'],
     structured: {
-      '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: 'Elizbar Tvildiani',
-      url: config.baseUrl,
+      inLanguage: lang,
+      publisher: instructor(lang),
     },
   };
 }
@@ -193,16 +196,24 @@ function browse(req, db, series) {
     ['single', t('Standalone', 'ცალკეული')],
     ...modules.map((m) => [m.id, m.title[lang]]),
   ];
-  const group = filters.find(([id]) => id === req.query.group)?.[0] || '';
+  const group = series ? '' : filters.find(([id]) => id === req.query.group)?.[0] || '';
   const items = series
     ? modules
     : sessions.filter((item) => !group || (group === 'single' ? !item.moduleId : group === item.moduleId));
-  const pages = Math.ceil(items.length / pageSize);
-  const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
-  const href = (n) => req.path + '?page=' + n + (group ? '&amp;group=' + group : '');
+  const pages = Math.max(1, Math.ceil(items.length / pageSize));
+  const requested = Number(req.query.page);
+  const page = Number.isSafeInteger(requested) ? Math.min(pages, Math.max(1, requested)) : 1;
+  const path = catalogPath(series, page);
+  const shown = items.slice((page - 1) * pageSize, page * pageSize);
+  const href = (n) => {
+    const query = new URLSearchParams();
+    if (n > 1) query.set('page', String(n));
+    if (group) query.set('group', group);
+    return catalogPath(series, 1) + (query.size ? '?' + esc(query.toString()) : '');
+  };
   const body = `<div class="container browse"><h1>${title}</h1><p class="lede">${description}</p>
     ${series ? '' : `<nav class="filters" aria-label="${t('Filter webinars', 'ვებინარების ფილტრი')}">${filters.map(([id, text]) => `<a ${group === id ? 'aria-current="true" ' : ''}href="/webinars${id ? '?group=' + id : ''}">${text}</a>`).join('')}</nav>`}
-    ${listing(items.slice((page - 1) * pageSize, page * pageSize), lang, getEventHighlights(db))}
+    ${listing(shown, lang, getEventHighlights(db), true)}
     ${
       pages > 1
         ? `<nav class="pager" aria-label="${t('Pages', 'გვერდები')}">${page > 1 ? `<a href="${href(page - 1)}" aria-label="${t('Previous', 'წინა')}">${icon('arrow-left')}</a>` : ''}
@@ -211,9 +222,24 @@ function browse(req, db, series) {
         : ''
     }
     ${newsletter(t)}</div>`;
+  const heading = title + (group ? ' · ' + filters.find((f) => f[0] === group)[1] : '') +
+    (page > 1 ? t(' · Page ', ' · გვერდი ') + page : '');
   return {
-    title: title + (group ? ' · ' + filters.find((f) => f[0] === group)[1] : '') + (page > 1 ? ' · ' + page : ''),
-    description,
+    title: heading,
+    description: page > 1 ? t(`Page ${page}. `, `გვერდი ${page}. `) + description : description,
+    canonicalPath: path,
+    index: !group,
+    structured: {
+      '@type': 'CollectionPage',
+      name: heading,
+      inLanguage: lang,
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: shown.map((item, i) => ({
+          '@type': 'ListItem', position: i + 1, name: item.title[lang], url: publicUrl(route(item), lang),
+        })),
+      },
+    },
     body,
   };
 }
@@ -227,7 +253,7 @@ function curriculum(series, item, lang, owned) {
       .map(
         (s, n) => `<li ${item === s ? 'class="selected"' : ''}><span>0${n + 1}</span>
     <a href="${route(s)}">${s.title[lang]}<small>${dateLabel(s, lang)}</small></a>
-    <a class="forward" href="${owned.has(s.id) ? '/account/webinars/' + s.id : '/checkout?ids=' + s.id}">${owned.has(s.id) ? t('Open', 'გახსნა') : money(s.priceCents) + ' · ' + t('Join', 'ჩართვა')} ${icon('arrow-up-right', 16)}</a></li>`
+    <a class="forward" href="${owned.has(s.id) ? '/account/webinars/' + s.id : '/checkout?ids=' + s.id}">${owned.has(s.id) ? t('Open', 'გახსნა') : t('Join', 'ჩაწერა')} ${icon('arrow-up-right', 16)}</a></li>`
       )
       .join('')}</ol></section>`;
 }
@@ -241,7 +267,6 @@ function detail(req, db, item, profile) {
     description = item.description[lang];
   const owned = new Set(req.user ? getAccess(db, req.user.id).map((s) => s.id) : []);
   const remaining = idList(item).filter((id) => !owned.has(id));
-  const total = (ids) => money(ids.reduce((c, id) => c + byId(id).priceCents, 0));
   const duration =
     (isSeries ? series.sessionIds.length + ' × ' + byId(series.sessionIds[0]).durationMin : item.durationMin) +
     t(' min', ' წთ');
@@ -255,7 +280,9 @@ function detail(req, db, item, profile) {
     <a class="back" href="${isSeries ? '/modules' : '/webinars'}">${icon('arrow-left', 17)} ${type}</a>
     <div class="reading"><article>
       <h1>${title}</h1><p class="lede">${description}</p>
-      <img src="${cover(item)}" class="article-art" alt="" width="478" height="267">
+      <picture class="edition">${nightSource(item.art, '(max-width: 910px) 91vw, min(55vw, 732px)')}
+        <img src="${cover(item)}" class="article-art" alt="" width="478" height="267" fetchpriority="high"
+          ${artSources(item.art, '(max-width: 910px) 91vw, min(55vw, 732px)')}></picture>
       ${
         isSeries
           ? curriculum(item, item, lang, owned)
@@ -290,50 +317,54 @@ function detail(req, db, item, profile) {
       ${series && !isSeries ? curriculum(series, item, lang, owned) : ''}
     </article>
     <aside class="join-box"><div class="tagline">${icon(isSeries ? 'layers' : 'video', 19)} ${ended ? t('Session recap', 'შეხვედრის შეჯამება') : isSeries ? series.sessionIds.length + t(' webinars', ' ვებინარი') : t('Live webinar', 'ონლაინ ვებინარი')}</div>
-    <strong>${remaining.length ? total(remaining) : t('Enrolled', 'ჩაწერილი ხარ')}</strong>
+    <strong>${remaining.length ? t('Join', 'ჩაწერა') : t('Enrolled', 'ჩაწერილი ხარ')}</strong>
     <p>${icon('calendar-days', 19)} ${dateLabel(item, lang)}</p><p>${icon('clock', 19)} ${duration}</p>
     <p>${icon('users', 19)} ${t('Private community', 'დახურული ჯგუფი')}</p><p>${icon('file-text', 19)} ${t('Recap after 48 hours', 'შეჯამება 48 საათში')}</p>
     ${payButton}
     ${
       !isSeries && more.length > remaining.length
-        ? `<div class="upsell"><a href="${route(series)}">${series.title[lang]} ${icon('arrow-up-right', 16)}</a><p>${more.length + t(' webinars', ' ვებინარი')} · ${total(more)}</p>
+        ? `<div class="upsell"><a href="${route(series)}">${series.title[lang]} ${icon('arrow-up-right', 16)}</a><p>${more.length + t(' webinars', ' ვებინარი')}</p>
     <a class="btn btn-outline" href="/checkout?ids=${more.join(',')}">${t('Join Module', 'მოდულზე ჩაწერა')}</a></div>`
         : ''
     }</aside></div>
     ${stats(t, profile)}${reviews(t, profile)}</div>`;
-  const url = config.baseUrl + route(item);
+  const url = publicUrl(route(item), lang);
+  const instructorInfo = instructor(lang);
+  const online = {
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    location: { '@type': 'VirtualLocation', url },
+    organizer: instructorInfo,
+  };
+  const ends = (s) => new Date(Date.parse(s.startsAt) + s.durationMin * 60000).toISOString();
   return {
     title,
     description,
     body,
+    canonicalPath: route(item),
+    breadcrumbs: [[t('Home', 'მთავარი'), '/'], [type, catalogPath(isSeries, 1)], [title, route(item)]],
     image: cover(item),
     script: 'reviews',
     structured: {
-      '@context': 'https://schema.org',
       '@type': isSeries ? 'Course' : 'EducationEvent',
       name: title,
       description,
-      url,
       image: config.baseUrl + cover(item),
-      inLanguage: lang,
       ...(isSeries
         ? {
-            provider: { '@type': 'Person', name: 'Elizbar Tvildiani' },
-            hasPart: item.sessionIds.map(byId).map((s) => ({
-              '@type': 'EducationEvent',
-              name: s.title[lang],
-              url: config.baseUrl + route(s),
-              startDate: s.startsAt,
-            })),
+            provider: instructorInfo,
+            hasCourseInstance: {
+              '@type': 'CourseInstance',
+              ...online,
+              courseMode: 'online',
+              startDate: item.startsAt,
+              endDate: ends(byId(item.sessionIds.at(-1))),
+              subEvent: item.sessionIds.map(byId).map((s) => ({
+                '@type': 'EducationEvent', name: s.title[lang], url: publicUrl(route(s), lang),
+                startDate: s.startsAt, endDate: ends(s),
+              })),
+            },
           }
-        : {
-            startDate: item.startsAt,
-            endDate: new Date(Date.parse(item.startsAt) + item.durationMin * 60000).toISOString(),
-            eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
-            location: { '@type': 'VirtualLocation', url },
-            organizer: { '@type': 'Person', name: 'Elizbar Tvildiani', url: config.baseUrl + '/about' },
-          }),
-      offers: { '@type': 'Offer', price: item.priceCents / 100, priceCurrency: 'USD', url },
+        : { ...online, startDate: item.startsAt, endDate: ends(item) }),
     },
   };
 }
@@ -383,21 +414,30 @@ function about(req, profile) {
     ${newsletter(t)}</div>`;
   return {
     title: t('About Elizbar', 'ელიზბარის შესახებ'),
+    description: t(
+      'Meet Elizbar Tvildiani, a psychology educator, lecturer and counselor. Discover his teaching approach, interests and recommended books.',
+      'გაიცანი ელიზბარ ტვილდიანი, ფსიქოლოგიის პედაგოგი, ლექტორი და კონსულტანტი. გაეცანი მის სასწავლო მიდგომას, ინტერესებსა და რჩეულ წიგნებს.'
+    ),
+    canonicalPath: '/about',
     body,
     image: '/media/elizbar.jpg',
     structured: {
-      '@context': 'https://schema.org',
-      '@type': 'Person',
-      name: 'Elizbar Tvildiani',
-      url: config.baseUrl + '/about',
-      sameAs: [preply],
+      '@type': 'ProfilePage',
+      inLanguage: req.lang,
+      mainEntity: {
+        ...instructor(req.lang),
+        jobTitle: t('Psychology educator', 'ფსიქოლოგიის პედაგოგი'),
+        image: config.baseUrl + '/media/elizbar.jpg',
+        sameAs: [preply, 'https://www.linkedin.com/in/elizbar-tvildiani/'],
+      },
     },
   };
 }
 
 export function publicPages(app, db, feed) {
   function render(req, res, content) {
-    res.send(layout(req, { ...content, index: true, css: 'learn' }));
+    res.set('Content-Language', req.lang);
+    res.send(layout(req, { index: true, css: 'learn', ...content, script: ['card-motion'].concat(content.script || []) }));
   }
   app.get('/api/reviews', (req, res) => {
     const profile = feed.current;
@@ -405,31 +445,23 @@ export function publicPages(app, db, feed) {
     const t = translator(req.query.locale || req.lang);
     res.json({ version: profile.version, rating: profile.rating, count: profile.count, html: reviews(t, profile) });
   });
-  app.get('/', (req, res) => render(req, res, home(req, db, feed.current)));
-  app.get('/v2', (req, res) => {
-    const content = home(req, db, feed.current, homeVariant);
-    res.send(layout(req, {
-      ...content, home: '/v2', index: process.env.STATIC_EXPORT === '1',
-      css: ['learn', 'home-v2'], script: ['reviews', 'portal-motion', 'mind-motion', 'portal-scene', 'home-v2'],
-    }));
-  });
+  app.get(['/', '/v2'], (req, res) => render(req, res, home(req, db, feed.current)));
   app.get(['/terms', '/privacy'], (req, res) => res.send(layout(req, legalDraft(req))));
   app.get('/about', (req, res) => render(req, res, about(req, feed.current)));
-  app.get('/services', (req, res) => res.redirect('/webinars'));
-  app.get(['/webinars', '/modules'], (req, res) => render(req, res, browse(req, db, req.path.startsWith('/modules'))));
+  app.get('/services', (req, res) => res.redirect(301, '/webinars' + (req.query.lang === 'ka' ? '?lang=ka' : '')));
+  app.get(['/webinars', '/modules'], (req, res) => render(req, res, browse(req, db, req.path.toLowerCase().startsWith('/modules'))));
   app.get(['/webinars/:id', '/modules/:id'], (req, res, next) => {
-    const item = (req.path.startsWith('/modules') ? groupFor : byId)(req.params.id);
+    const item = (req.path.toLowerCase().startsWith('/modules') ? groupFor : byId)(req.params.id);
     return item ? render(req, res, detail(req, db, item, feed.current)) : next();
   });
-  app.get('/robots.txt', (_req, res) =>
-    res.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${config.baseUrl}/sitemap.xml\n`)
-  );
+  app.get('/robots.txt', (_req, res) => res.type('text').send(robots(config.baseUrl)));
   app.get('/sitemap.xml', (_req, res) => {
-    const paths = ['/', '/webinars', '/modules', '/about', ...sessions.map(route), ...modules.map(route)];
-    res
-      .type('application/xml')
-      .send(
-        `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.flatMap((path) => ['', '?lang=ka'].map((suffix) => `<url><loc>${esc(config.baseUrl + path + suffix)}</loc></url>`)).join('')}</urlset>`
-      );
+    const paths = ['/', '/about', ...sessions.map(route), ...modules.map(route)];
+    for (const items of [sessions, modules]) {
+      const pages = Math.max(1, Math.ceil(items.length / pageSize));
+      for (let n = 1; n <= pages; n++) paths.push(catalogPath(items === modules, n));
+    }
+    const urls = paths.flatMap((path) => ['en', 'ka'].map((lang) => publicUrl(path, lang)));
+    res.type('application/xml').send(sitemap(urls));
   });
 }

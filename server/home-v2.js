@@ -1,7 +1,10 @@
 import { eventArt } from './event-badges.js';
 import { byId } from './catalog.js';
-import { esc, icon, translator } from './ui.js';
+import { artSources, esc, icon, translator } from './ui.js';
 import { getOrders } from './orders.js';
+
+const mindSize = '(max-width: 740px) min(88vw, 420px), min(49vw, 720px)';
+const portalSize = '(max-width: 740px) min(100vw, 78.75vw + 48.3px, 427px), 820px';
 
 function symbol(name) {
   return `<picture aria-hidden="true"><source media="(max-width: 740px)" srcset="/media/v2/${name}-mobile.svg">
@@ -18,7 +21,7 @@ function schedule(item, lang) {
   return { day, hour };
 }
 
-export function homeVariant(req, db, upcoming, highlights) {
+export function homeSections(req, db, upcoming, highlights) {
   const { lang } = req;
   const t = translator(lang);
   const owned = new Set();
@@ -56,8 +59,8 @@ export function homeVariant(req, db, upcoming, highlights) {
   const slides = [{
     label: welcome,
     content: `<div class="stage-art sculpture"><picture class="mind-poster">
-      <source media="(prefers-reduced-motion: no-preference)" srcset="/media/v2/mind/poster.webp">
-      <img src="/media/mind.webp" alt="" width="1402" height="1122" fetchpriority="high" draggable="false">
+      <source media="(prefers-reduced-motion: no-preference)" ${artSources('v2/mind/poster', mindSize)}>
+      <img src="/media/mind.webp" ${artSources('mind', mindSize)} alt="" width="1402" height="1122" fetchpriority="high" draggable="false">
     </picture></div>
       <div class="container stage-inner"><div class="stage-copy">
         <div class="stage-label">${symbol('radio')}${t('Live webinars with Elizbar', 'პირდაპირი ვებინარები ელიზბართან')}</div>
@@ -81,8 +84,8 @@ export function homeVariant(req, db, upcoming, highlights) {
     slides.push({
       label: item.title[lang],
       content: `<div class="stage-art portal" aria-hidden="true"><picture>
-          <source media="(prefers-reduced-motion: no-preference)" srcset="/media/v2/athena/start.webp">
-          <img class="portal-poster" src="/media/v2/athena/poster.webp" alt="" width="1280" height="1024" draggable="false">
+          <source media="(prefers-reduced-motion: no-preference)" ${artSources('v2/athena/start', portalSize)}>
+          <img class="portal-poster" src="/media/v2/athena/poster.webp" ${artSources('v2/athena/poster', portalSize)} fetchpriority="low" alt="" width="1280" height="1024" draggable="false">
         </picture></div>
         <div class="container stage-inner"><div class="stage-copy">
           <div class="stage-label">${symbol('radio')}${format}<small>${symbol('indicator')}${item.durationMin} ${t('min', 'წთ')}</small></div>

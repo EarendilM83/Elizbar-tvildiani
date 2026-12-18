@@ -117,7 +117,9 @@ async function headerMenus(guest, member) {
     assert(await p.locator('#main-nav').isHidden());
     assert.equal(await p.locator('.mobile-toggle:visible').getAttribute('aria-expanded'), 'false');
     assert(await p.locator('.site-head .brand').isVisible());
-    assert.equal(await p.locator('.site-head :is(a, button, summary):visible').count(), 2, 'Only brand and menu');
+    const themed = await p.locator('html[data-theme]').count();
+    assert.equal(await p.locator('.theme-toggle:visible').count(), themed);
+    assert.equal(await p.locator('.site-head :is(a, button, summary):visible').count(), 2 + themed, 'Brand, menu and optional theme');
   }
   await member.setViewportSize({ width: 390, height: 844 });
   for (const path of ['/', '/v2']) {
@@ -140,7 +142,7 @@ async function headerMenus(guest, member) {
             assert.deepEqual([url.pathname, url.searchParams.get('lang'), url.searchParams.get('source')], [path, locale, 'events']);
           }
         }
-        for (const href of [path, '/webinars', '/modules', '/about', path + '#reviews', '/signin', '/signup'])
+        for (const href of ['/', '/webinars', '/modules', '/about', '#reviews', '/signin', '/signup'])
           assert(await nav.locator(`a[href="${href}"]`).isVisible(), `Missing ${href} at ${width}px in ${lang}`);
         if (width === 981) continue;
         if (width === 980) await guest.mouse.click(2, 840);
@@ -298,17 +300,17 @@ async function eventCards() {
         assert.equal(await card(webinar).locator('.event-type').innerText(), numbered);
         assert.equal(await card(standalone).locator('.event-type').innerText(), single);
         assert.equal(await highlight('art-of-listening').count(), 0);
-        if (path === '/v2') {
-          for (const id of [webinar, standalone, 'art-of-listening']) {
-            assert(await card(id).locator(`h3 a[href="/webinars/${id}"]`).isVisible());
-            const actions = card(id).locator('.program-actions');
-            assert(await actions.locator(`a.btn-primary[href="/checkout?ids=${id}"]`).isVisible());
-            assert.equal((await actions.textContent()).trim(), lang === 'ka' ? 'ვებინარზე ჩაწერა' : 'Join webinar');
-            assert.equal(await actions.locator('.forward, svg:not(.btn-primary svg)').count(), 0, 'No secondary details link or chevron');
-          }
-          assert(await card(series).locator(`.forward[href="/modules/${series}"]`).isVisible());
-          assert.equal(await visitor.locator(`.stage-actions a[href="/webinars/${standalone}"]`).count(), 1);
+        assert.equal(await visitor.locator('.site-nav [aria-current]').getAttribute('href'), '/');
+        assert.equal(await visitor.locator('.site-head .brand[href="/"] .doorway').count(), 1);
+        for (const id of [webinar, standalone, 'art-of-listening']) {
+          assert(await card(id).locator(`h3 a[href="/webinars/${id}"]`).isVisible());
+          const actions = card(id).locator('.program-actions');
+          assert(await actions.locator(`a.btn-primary[href="/checkout?ids=${id}"]`).isVisible());
+          assert.equal((await actions.textContent()).trim(), lang === 'ka' ? 'ვებინარზე ჩაწერა' : 'Join webinar');
+          assert.equal(await actions.locator('.forward, svg:not(.btn-primary svg)').count(), 0, 'No secondary details link or chevron');
         }
+        assert(await card(series).locator(`.forward[href="/modules/${series}"]`).isVisible());
+        assert.equal(await visitor.locator(`.stage-actions a[href="/webinars/${standalone}"]`).count(), 1);
         await checkFit(1366);
         await checkMark(webinar, popular);
         await checkMark(standalone, choice);
@@ -688,10 +690,10 @@ async function reviewCarousel() {
   console.log('Ten latest reviews, profile totals, live refresh, motion, controls and original languages passed.');
 }
 
-async function alternateHome() {
+async function animatedHome() {
   const p = await page();
   await p.emulateMedia({ reducedMotion: 'no-preference' });
-  await p.goto('/v2');
+  await p.goto('/');
   const stage = p.locator('.stage');
   const dots = stage.locator('.stage-picker button[aria-controls]');
   const slides = stage.locator('.stage-slide');
@@ -701,8 +703,8 @@ async function alternateHome() {
   assert.equal(await stage.locator('.stage-picker button').count(), 2);
   assert.equal(await stage.locator('.stage-toggle').count(), 0);
   assert.equal(await p.locator('main').getByText(/\$\d/).count(), 0);
-  assert.equal(await p.locator('.site-nav [aria-current]').getAttribute('href'), '/v2');
-  assert.equal(await p.locator('.site-nav a[href="/v2#reviews"]').count(), 1);
+  assert.equal(await p.locator('.site-nav [aria-current]').getAttribute('href'), '/');
+  assert.equal(await p.locator('.site-nav a[href="#reviews"]').count(), 1);
   await stage.locator('[data-meet]').click();
   await p.waitForSelector('dialog[open] iframe');
   await p.keyboard.press('Escape');
@@ -763,7 +765,7 @@ async function alternateHome() {
   await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await fill.evaluate((el) => el.getAnimations()[0].finish());
   await checkSlide(1);
-  assert.equal(await duration(), 14_000);
+  assert.equal(await duration(), 10_000);
   const portal = active.locator('.portal-ready');
   await portal.locator('.portal-traveler').waitFor();
   // Seek on the actual carousel clock. Measure the red coat inside its
@@ -773,7 +775,7 @@ async function alternateHome() {
     const canvas = document.querySelector('.portal-traveler');
     const ctx = canvas.getContext('2d');
     const samples = [];
-    for (const time of [330, 7600, 9650, 12_000, 13_750]) {
+    for (const time of [220, 5100, 6450, 8000, 9750]) {
       clock.currentTime = time;
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
@@ -847,7 +849,7 @@ async function alternateHome() {
   const button = await active.locator('.btn-primary').boundingBox();
   await flick(button.x + 25, button.x + 105, button.y + 20);
   await checkSlide(0);
-  assert.equal(p.url(), origin + '/v2', 'A fast swipe across Join webinar never opens checkout');
+  assert.equal(p.url(), origin + '/', 'A fast swipe across Join webinar never opens checkout');
   await mouse.detach();
   for (const index of [1, 0, 1]) {
     await dots.nth(index).click();
@@ -924,7 +926,7 @@ try {
   await p.click('dialog [data-start="40"]');
   assert.match(await p.getAttribute('dialog iframe', 'src'), /start=40/);
   await p.keyboard.press('Escape');
-  await p.click('.hero-actions a');
+  await p.click('.stage-actions a[href="/webinars"]');
   assert.equal(await p.locator('article.tile').count(), 6);
   await p.click('.pager a[aria-label="Next"]');
   assert.match(p.url(), /page=2/);
@@ -962,6 +964,7 @@ try {
   await admin.goto('/signup');
   await signup(admin, 'reviewer@example.org');
   await admin.goto('/admin');
+  assert.equal(await admin.textContent('.dash-amount strong'), '$116');
   admin.on('dialog', (dialog) => dialog.accept());
   await admin.click('[value=mark-paid]');
   await admin.waitForSelector('[data-review]', { state: 'detached' });
@@ -973,6 +976,15 @@ try {
   assert.equal((await admin.request.get(detail)).status(), 404);
   await p.goto('/account/history');
   assert.match(await p.innerText('main'), /Paid/);
+  assert.equal(await p.textContent('.dash-amount strong'), '$116');
+  assert(devOutbox.some((message) => message.to === email && message.text.includes('116.00 USD')));
+  await p.goto('/webinars/difficult-conversations');
+  assert.equal(await p.textContent('.join-box strong'), 'Enrolled');
+  assert.equal(await p.getAttribute('.join-box .btn-primary', 'href'), detail);
+  assert.doesNotMatch(await p.innerText('main'), /\$\d/);
+  await p.goto('/modules/communication-and-conflict');
+  assert.equal(await p.getAttribute('.join-box .btn-primary', 'href'), '/checkout?ids=art-of-listening');
+  assert.doesNotMatch(await p.innerText('main'), /\$\d/);
   await p.goto('/account/profile');
   assert.equal(await p.isChecked('#dash-profile [name=newsletter]'), true);
   await p.fill('#dash-profile [name=name]', 'New Name');
@@ -997,7 +1009,7 @@ try {
 
   await eventCards();
   await reviewCarousel();
-  await alternateHome();
+  await animatedHome();
   const visitor = await page();
   await headerMenus(visitor, p);
   const urls = (await (await visitor.request.get('/sitemap.xml')).text()).match(/(?<=<loc>)[^<]+/g);

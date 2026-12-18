@@ -51,6 +51,22 @@ try {
     await page.waitForSelector('.stage-slide:not([inert]) .sculpture-ready');
   }
 
+  // Exercise lazy chunks and night assets under the project subdirectory.
+  await page.locator('.theme-toggle').click();
+  for (const key of ['1', '2', '3', 'communication-and-conflict', 'self-awareness']) {
+    const art = page.locator(`[data-cover-motion="${key}"]`);
+    await art.scrollIntoViewIfNeeded();
+    await page.waitForFunction(({ key, prefix }) => {
+      const img = document.querySelector(`[data-cover-motion="${key}"] img`);
+      return img.complete && img.naturalWidth &&
+        img.currentSrc.replace('-720.webp', '.webp').endsWith(prefix + 'media/night/' + key + '.webp');
+    }, { key, prefix });
+    const box = await art.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await art.locator('.cover-scene canvas').waitFor({ state: 'visible' });
+  }
+  await page.mouse.move(1, 1);
+  await page.locator('.theme-toggle').click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base);
