@@ -68,6 +68,44 @@ export function openDb(path = config.databasePath) {
       source TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    -- Content edited in the back office. Missing rows fall back to the text and media in the code.
+    CREATE TABLE IF NOT EXISTS site_texts (
+      id TEXT PRIMARY KEY,
+      en TEXT,
+      ka TEXT,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS site_media (slot TEXT PRIMARY KEY, en TEXT, ka TEXT);
+    CREATE TABLE IF NOT EXISTS media_files (
+      name TEXT PRIMARY KEY,
+      width INTEGER NOT NULL,
+      height INTEGER NOT NULL,
+      bytes INTEGER NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS webinars (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS learning_modules (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+    -- Private joining links. Never part of the public catalog.
+    CREATE TABLE IF NOT EXISTS webinar_links (id TEXT PRIMARY KEY, meeting TEXT, telegram TEXT, materials TEXT);
+    -- What people wrote in the owner's own form fields. The label is kept as it was asked.
+    CREATE TABLE IF NOT EXISTS form_answers (
+      kind TEXT NOT NULL CHECK (kind IN ('user', 'order')),
+      owner_id TEXT NOT NULL,
+      field TEXT NOT NULL,
+      label TEXT NOT NULL,
+      value TEXT NOT NULL,
+      PRIMARY KEY (kind, owner_id, field)
+    );
+    CREATE TABLE IF NOT EXISTS admin_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL,
+      area TEXT NOT NULL,
+      item TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
   const highlights = `CREATE TABLE IF NOT EXISTS event_highlights (
     event_id TEXT PRIMARY KEY NOT NULL,

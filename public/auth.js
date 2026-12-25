@@ -2,7 +2,7 @@
   const form = document.querySelector('#auth-form');
   if (!form) return;
   const { mode, next } = form.dataset;
-  const t = (en, ka) => (document.documentElement.lang.startsWith('ka') ? ka : en);
+  const t = window.siteText;
   const alert = form.querySelector('[role="alert"]');
   const resend = form.querySelector('[data-resend]');
   const google = form.querySelector('[data-google]');
@@ -57,6 +57,13 @@
     delete data.confirm;
     if (action === 'resend-verification') delete data.password;
     data.newsletter = Boolean(form.elements.newsletter?.checked);
+    data.remember = Boolean(form.elements.remember?.checked);
+    data.answers = {};
+    for (const name of Object.keys(data))
+      if (name.startsWith('q_')) {
+        data.answers[name.slice(2)] = data[name];
+        delete data[name];
+      }
     data.next = next;
     send.disabled = true;
     if (google) google.disabled = true;
@@ -71,6 +78,7 @@
       if (!response.ok) {
         if (resend && body.error === 'email_not_verified') resend.hidden = false;
         if (!body.message) throw new Error();
+        if (body.field) document.getElementById('q_' + body.field)?.focus();
         return error(body.message);
       }
       if (action === 'unsubscribe')
@@ -90,8 +98,9 @@
                 'თუ ამ ელფოსტით ანგარიში არსებობს, მიიღებთ პაროლის აღდგენის ბმულს. ის მოქმედებს ერთი საათის განმავლობაში.'
               )
             : t(
-                'Open the confirmation link sent to ' + data.email + ' within 24 hours to continue.',
-                'გასაგრძელებლად გახსენით მისამართზე ' + data.email + ' გამოგზავნილი ბმული 24 საათის განმავლობაში.'
+                'Open the confirmation link sent to {email} within 24 hours to continue.',
+                'გასაგრძელებლად გახსენით მისამართზე {email} გამოგზავნილი ბმული 24 საათის განმავლობაში.',
+                { email: data.email }
               )
         );
       }

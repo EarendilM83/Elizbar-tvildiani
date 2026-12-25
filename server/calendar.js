@@ -1,3 +1,5 @@
+import { translator } from './content/texts.js';
+
 const stamp = (d) =>
   new Date(d)
     .toISOString()
@@ -29,14 +31,14 @@ function fold(line) {
 export function eventFor(session, baseUrl, meetingUrl, lang) {
   const start = new Date(session.startsAt);
   const end = new Date(start.getTime() + session.durationMin * 60e3);
-  const note =
-    lang === 'ka' ? 'შეხვედრის ბმულს თქვენს ანგარიშში ნახავთ.' : 'Find the meeting link in your account.';
+  const t = translator(lang);
+  const note = t('Find the meeting link in your account.', 'შეხვედრის ბმულს თქვენს ანგარიშში ნახავთ.');
   return {
     title: session.title[lang],
     start,
     end,
     details: [meetingUrl || note, baseUrl + '/account'].join('\n\n'),
-    location: meetingUrl || (lang === 'ka' ? 'ონლაინ' : 'Online'),
+    location: meetingUrl || t('Online', 'ონლაინ'),
     uid: `webinar-${session.id}@${new URL(baseUrl).hostname}`,
   };
 }

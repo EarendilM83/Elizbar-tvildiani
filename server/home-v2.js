@@ -2,6 +2,8 @@ import { eventArt } from './event-badges.js';
 import { byId } from './catalog.js';
 import { artSources, esc, icon, translator } from './ui.js';
 import { getOrders } from './orders.js';
+import { media } from './content/media.js';
+import { setting } from './content/settings.js';
 
 const mindSize = '(max-width: 740px) min(88vw, 420px), min(49vw, 720px)';
 const portalSize = '(max-width: 740px) min(100vw, 78.75vw + 48.3px, 427px), 820px';
@@ -55,13 +57,19 @@ export function homeSections(req, db, upcoming, highlights) {
     return `<a class="btn btn-primary" href="${href}" aria-label="${label} · ${esc(item.title[lang])}">${glyph}${label}</a>`;
   }
 
+  // An uploaded picture replaces the animated scene, which is drawn for the original artwork.
+  function picture(slot) {
+    const { src, custom } = media(slot, lang);
+    return custom && `<div class="stage-art stage-photo"><img src="${esc(src)}" alt="" draggable="false"></div>`;
+  }
+
   const welcome = t('Psychology for everyday life', 'ფსიქოლოგია ყოველდღიურ ცხოვრებაში');
   const slides = [{
     label: welcome,
-    content: `<div class="stage-art sculpture"><picture class="mind-poster">
+    content: `${picture('home-welcome') || `<div class="stage-art sculpture"><picture class="mind-poster">
       <source media="(prefers-reduced-motion: no-preference)" ${artSources('v2/mind/poster', mindSize)}>
       <img src="/media/mind.webp" ${artSources('mind', mindSize)} alt="" width="1402" height="1122" fetchpriority="high" draggable="false">
-    </picture></div>
+    </picture></div>`}
       <div class="container stage-inner"><div class="stage-copy">
         <div class="stage-label">${symbol('radio')}${t('Live webinars with Elizbar', 'პირდაპირი ვებინარები ელიზბართან')}</div>
         <h1>${t('Psychology for <span>everyday life.</span>', 'ფსიქოლოგია <span>ყოველდღიურ ცხოვრებაში</span>')}</h1>
@@ -70,11 +78,14 @@ export function homeSections(req, db, upcoming, highlights) {
         <button type="button" class="meet-trigger" data-meet><span>${icon('play', 17)}</span>${t('Meet Elizbar', 'გაიცანი ელიზბარი')}</button></div>
       </div></div>`,
   }];
-  const item = upcoming.find((session) => session.id === 'psychology-of-decisions');
+  const original = 'psychology-of-decisions';
+  const item = upcoming.find((session) => session.id === setting('featured').id);
   if (item) {
     const { day, hour } = schedule(item, lang);
-    const title = t('What do I<br>really want?', 'რა მინდა<br>სინამდვილეში?');
-    const description = t(
+    // The headline was written for one webinar. Any other choice shows its own title.
+    const own = item.id === original;
+    const title = own ? t('What do I<br>really want?', 'რა მინდა<br>სინამდვილეში?') : esc(item.title[lang]);
+    const description = !own ? item.description[lang] : t(
       'Bring a choice you keep revisiting. In The Psychology of Decisions, we’ll work through the trade-offs together.',
       'გაიხსენე არჩევანი, რომელსაც ხშირად უბრუნდები. ვებინარზე „გადაწყვეტილების ფსიქოლოგია“ ერთად ავწონით ვარიანტებს.'
     );
@@ -83,10 +94,10 @@ export function homeSections(req, db, upcoming, highlights) {
       : t('Live masterclass', 'მასტერკლასი');
     slides.push({
       label: item.title[lang],
-      content: `<div class="stage-art portal" aria-hidden="true"><picture>
+      content: `${picture('home-featured') || `<div class="stage-art portal" aria-hidden="true"><picture>
           <source media="(prefers-reduced-motion: no-preference)" ${artSources('v2/athena/start', portalSize)}>
           <img class="portal-poster" src="/media/v2/athena/poster.webp" ${artSources('v2/athena/poster', portalSize)} fetchpriority="low" alt="" width="1280" height="1024" draggable="false">
-        </picture></div>
+        </picture></div>`}
         <div class="container stage-inner"><div class="stage-copy">
           <div class="stage-label">${symbol('radio')}${format}<small>${symbol('indicator')}${item.durationMin} ${t('min', 'წთ')}</small></div>
           <h2>${title}</h2>

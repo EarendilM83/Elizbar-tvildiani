@@ -407,20 +407,6 @@
   background: #fdeaed;
   color: #a32741;
 }
-.dash-review {
-  grid-column: 1 / -1;
-}
-.dash-review p {
-  margin-top: 14px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.dash-review form {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 18px;
-}
 .dash-form {
   display: grid;
   gap: 24px;
@@ -446,6 +432,17 @@
   gap: 6px;
   color: #21643a;
   margin-top: -14px;
+}
+.dash-form .form-field :is(small, .auth-label) {
+  margin: 0;
+  color: inherit;
+}
+.dash-form .form-field small.muted {
+  color: var(--muted);
+}
+.dash-hint {
+  font-size: 13px;
+  margin-top: -8px;
 }
 .dash-check {
   display: flex;
@@ -574,95 +571,5 @@
   .dash-amount strong {
     margin: 0 0 0 auto;
     font-size: 18px;
-  }
-}
-
-.dash-event {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 264px;
-  align-items: center;
-  gap: 0 18px;
-  padding-block: 16px;
-  border-bottom: 1px solid var(--line);
-}
-.dash-event img {
-  object-fit: cover;
-  border-radius: 8px;
-}
-.dash-event strong {
-  font-size: 16px;
-  font-weight: 600;
-}
-.dash-event small {
-  display: block;
-  margin-top: 3px;
-}
-.dash-event [role='status'] {
-  position: absolute;
-  bottom: 1px;
-  right: 0;
-  font-size: 12px;
-  line-height: 1.2;
-  color: var(--muted);
-}
-.dash-picker {
-  display: flex;
-  align-items: center;
-  position: relative;
-}
-.dash-picker select {
-  appearance: none;
-  width: 100%;
-  padding: 10px 32px 10px 39px;
-  min-height: 44px;
-  border: 1px solid #caccd7;
-  border-radius: 10px;
-  background: white;
-  font-size: 14px;
-  font-weight: 550;
-  cursor: pointer;
-}
-.dash-picker[data-value='none'] select {
-  padding-left: 14px;
-  color: var(--muted);
-}
-.dash-picker select:disabled {
-  cursor: wait;
-}
-.dash-picker > svg,
-.dash-picker [data-mark] {
-  position: absolute;
-  pointer-events: none;
-}
-.dash-picker > svg {
-  right: 12px;
-}
-.dash-picker [data-mark] {
-  display: flex;
-  left: 16px;
-  color: #c65326;
-}
-.dash-picker[data-value='none'] [data-mark] {
-  display: none;
-}
-.dash-event-help {
-  font-size: 15px;
-}
-@media (max-width: 620px), (min-width: 801px) and (max-width: 980px) {
-  .dash-event {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 12px;
-  }
-  .dash-event img {
-    width: 66px;
-    height: 48px;
-  }
-  .dash-picker {
-    grid-column: 1 / -1;
-    margin-top: 12px;
-  }
-  .dash-picker select {
-    font-size: 16px;
   }
 }

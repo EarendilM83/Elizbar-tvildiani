@@ -1,6 +1,7 @@
 import { groupFor } from './catalog.js';
 import { highlightMeta } from './event-highlights.js';
 import { artSources, cover, esc, icon, translator } from './ui.js';
+import { itemImage } from './content/media.js';
 
 const animatedCovers = new Set([1, 2, 3, 'communication-and-conflict', 'self-awareness']);
 
@@ -21,7 +22,7 @@ function typeLabel(item, lang) {
   if (!series) return t('Standalone', 'ცალკეული');
   const n = series.sessionIds.indexOf(item.id) + 1;
   const count = series.sessionIds.length;
-  return t(`Webinar series · ${n} of ${count}`, `ვებინარების სერია · ${n}/${count}`);
+  return t('Webinar series · {n} of {count}', 'ვებინარების სერია · {n}/{count}', { n, count });
 }
 
 export function eventArt(item, lang, highlights, priority = false) {
@@ -34,10 +35,11 @@ export function eventArt(item, lang, highlights, priority = false) {
         <strong aria-hidden="true">${esc(highlight.label)}</strong>${esc(highlight.reason)}
       </span>`
     : '';
-  const motion = animatedCovers.has(item.art) ? ` data-cover-motion="${item.art}"` : '';
+  const uploaded = itemImage(item, lang);
+  const motion = !uploaded && animatedCovers.has(item.art) ? ` data-cover-motion="${item.art}"` : '';
   const sizes = '(max-width: 740px) 91vw, min(45vw, 590px)';
-  return `<div class="art"${motion}><picture>${nightSource(item.art, sizes)}
-    <img src="${cover(item)}" alt="" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} width="478" height="267"
-    ${artSources(item.art, sizes)}></picture>
+  return `<div class="art"${motion}><picture>${uploaded ? '' : nightSource(item.art, sizes)}
+    <img src="${esc(cover(item, lang))}" alt="" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} width="478" height="267"
+    ${uploaded ? '' : artSources(item.art, sizes)}></picture>
     <span class="event-type">${typeLabel(item, lang)}</span>${badge}</div>`;
 }

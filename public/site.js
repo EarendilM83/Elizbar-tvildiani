@@ -1,5 +1,11 @@
 (() => {
-  const t = (en, ka) => (document.documentElement.lang === 'ka' ? ka : en);
+  // Texts edited in the back office arrive with the page. Other scripts share this lookup.
+  const edited = JSON.parse(document.getElementById('site-text')?.textContent || '{}');
+  const georgian = document.documentElement.lang === 'ka';
+  const t = (window.siteText = (en, ka, values) => {
+    const text = edited[en + '|' + ka] ?? (georgian ? ka : en);
+    return values ? text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all) : text;
+  });
   const nav = document.querySelector('#main-nav');
   const toggle = document.querySelector('.mobile-toggle');
   const closeMenus = (target) => {

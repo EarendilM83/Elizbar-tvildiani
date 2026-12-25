@@ -1,9 +1,9 @@
 (() => {
   const lang = document.documentElement.lang;
-  const t = (en, ka) => (lang === 'ka' ? ka : en);
+  const t = window.siteText;
   const feedback = document.querySelector('.pay-page [role=alert]');
-  const error = (code) => {
-    feedback.textContent =
+  const error = (code, message) => {
+    feedback.textContent = message ||
       {
         invalid_selection: t('Please select at least one webinar.', 'აირჩიე მინიმუმ ერთი ვებინარი.'),
         already_enrolled: t(
@@ -37,7 +37,7 @@
       throw Error('signin_required');
     }
     const result = res.status === 204 ? {} : await res.json();
-    if (!res.ok) throw Error(result.error);
+    if (!res.ok) throw Object.assign(Error(result.error), { field: result.field, detail: result.field && result.message });
     return result;
   }
   const form = document.querySelector('#selection');
@@ -95,11 +95,16 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!signedIn) return location.assign('/signin?next=' + encodeURIComponent(next()));
-      const payload = { sessionIds: ids(), provider: form.provider.value, lang };
+      const answers = {};
+      for (const input of form.querySelectorAll('[name^=q_]'))
+        answers[input.name.slice(2)] = input.type === 'checkbox' ? input.checked : input.value;
+      const payload = { sessionIds: ids(), provider: form.provider.value, lang, answers };
       submit.disabled = true;
       form.inert = true;
       feedback.textContent = '';
       try {
+        const name = form.elements.name?.value.trim();
+        if (name && name !== form.elements.name.defaultValue) await request('/api/auth/profile', { name }, 'PATCH');
         if (form.elements.newsletter?.checked) {
           try {
             await request('/api/auth/profile', { newsletter: true }, 'PATCH');
@@ -112,9 +117,10 @@
         const { order, redirectUrl } = await request('/api/orders', payload);
         location.assign(redirectUrl || '/success?order=' + encodeURIComponent(order.id));
       } catch (err) {
-        error(err.message);
+        error(err.message, err.detail);
         form.inert = false;
         submit.disabled = false;
+        if (err.field) document.getElementById('q_' + err.field)?.focus();
       }
     });
     update();

@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "texts": "node scripts/content/build-texts.js",
     "build:pages": "node --disable-warning=ExperimentalWarning scripts/pages/build.js",
     "test:pages": "node test/pages.mjs",
     "test:cards": "node --disable-warning=ExperimentalWarning test/card-motion.mjs",

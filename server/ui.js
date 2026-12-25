@@ -3,10 +3,14 @@ import { publicMetadata } from './seo.js';
 import { escapeHtml } from './email.js';
 import { isAdmin, safeNext } from './auth.js';
 import { preply } from './preply.js';
+import { translator, browserTexts } from './content/texts.js';
+import { media, itemImage } from './content/media.js';
+import { setting } from './content/settings.js';
 
 export const esc = (value) => escapeHtml(value ?? '');
-export const translator = (lang) => (en, ka) => (lang === 'ka' ? ka : en);
-export const cover = (item) => `/media/${item.art}.webp`;
+export { translator };
+// An uploaded picture replaces the drawing that came with the site.
+export const cover = (item, lang) => itemImage(item, lang) || `/media/${item.art}.webp`;
 // Keep the original URL as the fallback and for high-density large displays.
 const artWidths = new Map([
   ['mind', 1402], ['v2/mind/poster', 1402], ['v2/athena/start', 1280], ['v2/athena/poster', 1280],
@@ -53,8 +57,15 @@ export function icon(name, size = 20) {
     .join('')}</svg>`;
 }
 
-const brand = `<a class="brand" href="/" lang="en"><img src="/symbol.svg" alt="" width="38" height="38">Elizbar</a>`;
-const doorway = `<a class="brand" href="/" lang="en"><span class="doorway" aria-hidden="true"></span>Elizbar Tvildiani</a>`;
+function brandLink(lang, isHome) {
+  const t = translator(lang);
+  const logo = media('logo', lang);
+  const name = isHome ? t('Elizbar Tvildiani', 'Elizbar Tvildiani') : t('Elizbar', 'Elizbar');
+  const mark = isHome && !logo.custom
+    ? '<span class="doorway" aria-hidden="true"></span>'
+    : `<img src="${esc(logo.src)}" alt="" width="38" height="38">`;
+  return `<a class="brand" href="/"${/[ა-ჰ]/.test(name) ? '' : ' lang="en"'}>${mark}${name}</a>`;
+}
 function menu(req, isHome) {
   const t = translator(req.lang);
   return [
@@ -87,10 +98,10 @@ function header(req, isHome, themed) {
     ? `<details class="site-pop">
     <summary class="user-toggle"><b>${esc((req.user.name || req.user.email).trim().slice(0, 1).toUpperCase())}</b><span>${t('My account', 'ჩემი ანგარიში')}</span> ${icon('chevron-down', 16)}</summary>
     <div><a href="/account">${t('My webinars', 'ჩემი ვებინარები')}</a><a href="/account/history">${t('Purchase history', 'შესყიდვები')}</a>
-    <a href="/account/profile">${t('Profile', 'პროფილი')}</a>${isAdmin(req.user) ? '<a href="/admin">' + t('Manage orders', 'შეკვეთები') + '</a>' : ''}
+    <a href="/account/profile">${t('Profile', 'პროფილი')}</a>${isAdmin(req.user) ? '<a href="/admin">' + t('Back office', 'მართვის პანელი') + '</a>' : ''}
     <button type="button" data-signout>${t('Sign out', 'გასვლა')}</button></div></details>`
     : `<a class="nav-login" href="/signin${target}">${t('Sign in', 'შესვლა')}</a><a class="btn btn-primary nav-signup" href="/signup${target}">${t('Sign up', 'რეგისტრაცია')}</a>`;
-  return `<header class="site-head"><div class="container mast">${isHome ? doorway : brand}
+  return `<header class="site-head"><div class="container mast">${brandLink(req.lang, isHome)}
     ${themeToggle}<button class="mobile-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="${t('Menu', 'მენიუ')}">${icon('menu', 24)}${icon('x', 24)}</button>
     <div class="site-menu" id="main-nav">
     <nav class="site-nav" aria-label="${t('Navigation', 'მენიუ')}">${menu(req, isHome)}</nav>
@@ -103,15 +114,16 @@ function header(req, isHome, themed) {
 function footer(req, isHome) {
   const t = translator(req.lang);
   const links = [
-    ['Preply', preply],
-    ['YouTube', 'https://www.youtube.com/@lifeatplay'],
-    ['LinkedIn', 'https://www.linkedin.com/in/elizbar-tvildiani/'],
-    ['TikTok', process.env.TIKTOK_URL?.trim() || 'https://www.tiktok.com/'],
-    ['Instagram', process.env.INSTAGRAM_URL?.trim() || 'https://www.instagram.com/'],
+    ['Preply', setting('social').preply ? preply : ''],
+    ['YouTube', setting('social').youtube],
+    ['LinkedIn', setting('social').linkedin],
+    ['TikTok', setting('social').tiktok],
+    ['Instagram', setting('social').instagram],
+    ['Facebook', setting('social').facebook],
   ];
-  return `<footer class="site-foot"><div class="container"><div class="foot-links">${isHome ? doorway : brand}<nav>${menu(req, isHome)}</nav></div>
+  return `<footer class="site-foot"><div class="container"><div class="foot-links">${brandLink(req.lang, isHome)}<nav>${menu(req, isHome)}</nav></div>
     <div class="foot-sub">
-    <span class="foot-copyright">© ${new Date().getFullYear()} Elizbar Tvildiani</span>
+    <span class="foot-copyright">© ${new Date().getFullYear()} ${t('Elizbar Tvildiani', 'Elizbar Tvildiani')}</span>
     <nav class="foot-legal" aria-label="${t('Legal', 'სამართლებრივი ინფორმაცია')}">
       <a href="/terms">${t('Terms &amp; Conditions', 'წესები და პირობები')}</a>
       <a href="/privacy">${t('Privacy Policy', 'კონფიდენციალურობის პოლიტიკა')}</a>
@@ -144,7 +156,7 @@ const welcomePalette = `<svg aria-hidden="true" class="welcome-palette" width="0
 
 export function layout(
   req,
-  { title, body, description, css, script, structured, breadcrumbs, image = '/media/mind.webp',
+  { title, body, description, css, script, structured, breadcrumbs, image,
     index = false, canonicalPath }
 ) {
   const t = translator(req.lang);
@@ -157,7 +169,9 @@ export function layout(
     : isHome
       ? '/media/fonts/v2/onest-latin-wght-normal.woff2'
       : '/fonts/dm-sans/dm-sans-latin-wght-normal.woff2';
-  const full = title + ' · Elizbar Tvildiani';
+  const full = title + ' · ' + t('Elizbar Tvildiani', 'Elizbar Tvildiani');
+  const edited = browserTexts(req.lang);
+  image ||= media('share', req.lang).src;
   const desc =
     description ||
     t(
@@ -165,13 +179,14 @@ export function layout(
       'ფსიქოლოგიის ონლაინ ვებინარები და მოდულები ელიზბარ ტვილდიანთან ერთად.'
     );
   return `<!doctype html><html lang="${req.lang}" id="top"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><link rel="icon" href="/symbol.svg" type="image/svg+xml">
+    <title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><link rel="icon" href="${esc(media('logo', req.lang).src)}">
     ${index
       ? publicMetadata({ path: canonicalPath, lang: req.lang, title: full, description: desc, image, structured, breadcrumbs })
       : '<meta name="robots" content="noindex,' + (canonicalPath ? 'follow' : 'nofollow') + '">'}
     <link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>
     ${themed ? '<script src="/theme.js"></script>' : ''}
     <link rel="stylesheet" href="/site.css">${styles.map((name) => `<link rel="stylesheet" href="/${name}.css">`).join('')}
+    ${Object.keys(edited).length ? `<script type="application/json" id="site-text">${JSON.stringify(edited).replaceAll('<', '\\u003c')}</script>` : ''}
     <script src="/site.js" defer></script>${[script].flat().filter(Boolean).map((name) => `<script defer src="/${name}.js"></script>`).join('')}</head>
     <body><a href="#main" class="skip">${t('Skip to content', 'შინაარსზე გადასვლა')}</a>${header(req, isHome, themed)}${isHome ? welcomePalette : ''}<main id="main">${body}</main>${footer(req, isHome)}</body></html>`;
 }

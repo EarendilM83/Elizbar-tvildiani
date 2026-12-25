@@ -3,6 +3,9 @@ import { promisify } from 'node:util';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from './config.js';
 import { sendEmail, emails } from './email.js';
+import { translator } from './content/texts.js';
+import { getForm, saveAnswers } from './content/forms.js';
+import { collectAnswers } from './content/fields.js';
 
 const scrypt = promisify(_scrypt);
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
@@ -21,7 +24,7 @@ export const isAdmin = (u) => !!u?.email_verified_at && config.adminEmails.inclu
 const publicUser = (u) =>
   u ? { id: u.id, email: u.email, name: u.name, emailVerified: !!u.email_verified_at, isAdmin: isAdmin(u) } : null;
 const reply = (req, res, status, error, en, ka) =>
-  res.status(status).json({ error, message: req.lang === 'ka' ? ka : en });
+  res.status(status).json({ error, message: translator(req.lang)(en, ka) });
 const retry = (req, res) =>
   reply(req, res, 429, 'too_many_tries', 'Try again in 15 minutes.', 'ხელახლა სცადეთ 15 წუთში.');
 const expired = (req, res) =>
@@ -116,7 +119,7 @@ export function authRoutes(app, db, hooks = {}) {
   const endSessions = db.prepare('DELETE FROM sessions WHERE user_id = ?');
   const revokeLinks = db.prepare('UPDATE email_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL');
 
-  function startSession(req, res, id) {
+  function startSession(req, res, id, remember = true) {
     const token = secret();
     db.prepare('DELETE FROM sessions WHERE expires_at <= ? OR token_hash = ?').run(
       now(),
@@ -125,10 +128,10 @@ export function authRoutes(app, db, hooks = {}) {
     db.prepare('INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)').run(
       sha256(token),
       id,
-      inHours(24 * 30)
+      inHours(remember ? 24 * 30 : 12)
     );
     db.prepare('UPDATE users SET lang = ? WHERE id = ?').run(req.lang || 'en', id);
-    res.cookie('sid', token, { ...cookieOptions, maxAge: 30 * 864e5 });
+    res.cookie('sid', token, remember ? { ...cookieOptions, maxAge: 30 * 864e5 } : cookieOptions);
   }
 
   async function sendLink(user, purpose, next, lang) {
@@ -179,6 +182,8 @@ export function authRoutes(app, db, hooks = {}) {
       if (!validEmail(email))
         return reply(req, res, 400, 'invalid_email', 'Enter a valid email address.', 'შეიყვანეთ სწორი ელფოსტა.');
       if (password.length < 8 || password.length > 256) return weak(req, res);
+      const details = collectAnswers(getForm(db, 'signup').fields, req.body?.answers, req.lang);
+      if (details.error) return res.status(400).json({ error: 'invalid_field', ...details.error });
       if (limited('signup:' + req.ip, 25)) return retry(req, res);
       const user = db
         .prepare(
@@ -195,6 +200,7 @@ export function authRoutes(app, db, hooks = {}) {
           'This email is already registered. Sign in instead.',
           'ეს ელფოსტა უკვე რეგისტრირებულია. შედით ანგარიშში.'
         );
+      saveAnswers(db, 'user', user.id, details.answers);
       await sendLink(user, 'verify', next, user.lang);
       if (req.body?.newsletter === true) await optIn(user, next);
       if (!config.requireEmailVerification && byId.get(user.id)?.password_hash === user.password_hash)
@@ -260,7 +266,9 @@ export function authRoutes(app, db, hooks = {}) {
           'Confirm your email to sign in.',
           'შესასვლელად დაადასტურეთ ელფოსტა.'
         );
-      startSession(req, res, user.id);
+      // Without the "Keep me signed in" box everyone stays signed in, as before.
+      const asked = getForm(db, 'signin').fields.some((f) => f.id === 'remember' && f.enabled);
+      startSession(req, res, user.id, !asked || req.body?.remember === true);
       res.json({ user: publicUser(user), next: safeNext(req.body?.next) });
     })
   );
@@ -298,9 +306,11 @@ export function authRoutes(app, db, hooks = {}) {
     '/api/auth/profile',
     requireUser,
     wrap(async (req, res) => {
-      const { name, newsletter } = req.body || {};
+      const { name, newsletter, answers } = req.body || {};
       if (name !== undefined && (typeof name !== 'string' || name.length > 80))
         return reply(req, res, 400, 'invalid_name', 'Use up to 80 characters.', 'გამოიყენეთ მაქსიმუმ 80 სიმბოლო.');
+      const details = answers === undefined ? { answers: [] } : collectAnswers(getForm(db, 'signup').fields, answers, req.lang);
+      if (details.error) return res.status(400).json({ error: 'invalid_field', ...details.error });
       if (typeof newsletter === 'boolean' && newsletter !== hooks.subscribed(req.user.email)) {
         try {
           await hooks.preference(
@@ -323,7 +333,37 @@ export function authRoutes(app, db, hooks = {}) {
         req.lang || 'en',
         req.user.id
       );
+      saveAnswers(db, 'user', req.user.id, details.answers);
       res.json(profile(byId.get(req.user.id)));
+    })
+  );
+
+  app.post(
+    '/api/auth/password',
+    requireUser,
+    wrap(async (req, res) => {
+      const user = req.user;
+      const current = String(req.body?.current || '');
+      const password = String(req.body?.password || '');
+      // Google accounts have no password yet. They set the first one through their mailbox.
+      if (!user.password_hash)
+        return reply(req, res, 409, 'no_password', 'Use the email link to set your first password.', 'პირველი პაროლის დასაყენებლად გამოიყენეთ ელფოსტის ბმული.');
+      if (limited('password:' + user.id, 10)) return retry(req, res);
+      if (current.length > 256 || !(await checkPassword(current, user.password_hash)))
+        return reply(req, res, 400, 'wrong_password', 'Your current password isn’t right.', 'მიმდინარე პაროლი არასწორია.');
+      if (password.length < 8 || password.length > 256) return weak(req, res);
+      const hash = await hashPassword(password);
+      // Only replace the password that was checked above.
+      const changed = db.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?').run(hash, user.id, user.password_hash);
+      if (!changed.changes) return retry(req, res);
+      revokeLinks.run(now(), user.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?').run(user.id, sha256(req.cookies.sid));
+      try {
+        await sendEmail({ to: user.email, name: user.name, ...emails.password(user.name, req.lang || user.lang) });
+      } catch (error) {
+        console.error('[password email]', error.message);
+      }
+      res.json({ ok: true });
     })
   );
 
