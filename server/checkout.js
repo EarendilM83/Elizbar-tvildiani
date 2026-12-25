@@ -1,9 +1,11 @@
-import { sessions, modules, byId } from './catalog.js';
+import { sessions, modules, byId, anySession, anyModule } from './catalog.js';
 import { config } from './config.js';
 import { listMethods } from './payments/index.js';
 import { getOrders } from './orders.js';
 import { subscribed } from './newsletter.js';
 import { requireUser } from './auth.js';
+import { getForm } from './content/forms.js';
+import { renderField } from './content/fields.js';
 import { layout, esc, translator, dateLabel, money, cover, icon } from './ui.js';
 
 function selectionGroup(group, lang, chosen, excluded) {
@@ -14,7 +16,7 @@ function selectionGroup(group, lang, chosen, excluded) {
       const reason = excluded.get(s.id);
       return `<label class="pick">
       <input type="checkbox" name="session" data-cents="${s.priceCents}" value="${s.id}" ${reason ? 'disabled' : chosen.includes(s.id) ? 'checked' : ''}>
-      <img src="${cover(s)}" width="70" height="46" alt=""><span>${s.title[lang]}<small>${dateLabel(s, lang)}</small></span>
+      <img src="${esc(cover(s, lang))}" width="70" height="46" alt=""><span>${s.title[lang]}<small>${dateLabel(s, lang)}</small></span>
       <strong>${reason || money(s.priceCents)}</strong></label>`;
     })
     .join('');
@@ -70,8 +72,11 @@ function checkout(req, db, chosen) {
         <p class="muted" data-manual>${t('USDT payments require manual confirmation.', 'USDT გადახდას ხელით ვადასტურებთ.')}</p>
         ${
           req.user
-            ? `<p class="customer">${icon('user', 17)} ${esc(req.user.email)}</p>
-          ${subscribedAlready ? '' : `<label class="optin"><input type="checkbox" name="newsletter"> ${t('Send webinar updates, offers and checkout reminders.', 'მინდა ვებინარების სიახლეები, შეთავაზებები და შეხსენებები.')}</label>`}`
+            ? `<fieldset class="pay-details"><legend>${t('Your details', 'შენი მონაცემები')}</legend>
+          ${getForm(db, 'checkout').fields
+            .filter((f) => f.enabled && !(f.id === 'newsletter' && subscribedAlready))
+            .map((f) => renderField(f, lang, { value: { email: req.user.email, name: req.user.name }[f.id], readonly: f.id === 'email' }))
+            .join('')}</fieldset>`
             : `<p class="muted">${t('Sign in or create an account to save your webinars and continue.', 'გასაგრძელებლად შედი ანგარიშში ან დარეგისტრირდი.')}</p>`
         }
         <p role="alert"></p>
@@ -86,9 +91,9 @@ function status(req, order) {
   const t = translator(req.lang);
   const title = t('Order details', 'შეკვეთის დეტალები');
   const summary =
-    modules.find((m) => m.id === order.productId)?.title[req.lang] ||
+    anyModule(order.productId)?.title[req.lang] ||
     order.sessionIds
-      .map((id) => byId(id)?.title[req.lang])
+      .map((id) => anySession(id)?.title[req.lang])
       .filter(Boolean)
       .join(' · ') ||
     order.productName;

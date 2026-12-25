@@ -1,4 +1,5 @@
 import { esc, translator } from './ui.js';
+import { setting } from './content/settings.js';
 
 function terms(t) {
   return {
@@ -91,7 +92,7 @@ export function legalDraft(req) {
   const t = translator(req.lang);
   const { title, summary, sections } = (req.path.toLowerCase().startsWith('/terms') ? terms : privacy)(t);
   const body = `<article class="container legal-draft">
-    <div class="eyebrow">${t('Draft for review', 'სამუშაო ვერსია განსახილველად')}</div>
+    ${setting('legal').draft ? `<div class="eyebrow">${t('Draft for review', 'სამუშაო ვერსია განსახილველად')}</div>` : ''}
     <h1>${esc(title)}</h1>
     <p class="muted">${esc(summary)}</p>
     ${sections.map(([heading, text]) => `<section><h2>${esc(heading)}</h2><p>${esc(text)}</p></section>`).join('')}

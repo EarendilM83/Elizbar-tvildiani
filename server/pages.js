@@ -7,6 +7,8 @@ import { getEventHighlights } from './event-highlights.js';
 import { eventArt, nightSource } from './event-badges.js';
 import { homeSections } from './home-v2.js';
 import { preply } from './preply.js';
+import { itemImage, media } from './content/media.js';
+import { setting, videoLink } from './content/settings.js';
 import { legalDraft } from './legal.js';
 
 const pageSize = 6;
@@ -15,40 +17,36 @@ const catalogPath = (series, page) =>
   (series ? '/modules' : '/webinars') + (page > 1 ? '?page=' + page : '');
 const instructor = (lang) => ({
   '@type': 'Person',
-  name: lang === 'ka' ? 'ელიზბარ ტვილდიანი' : 'Elizbar Tvildiani',
+  name: translator(lang)('Elizbar Tvildiani', 'ელიზბარ ტვილდიანი'),
   url: publicUrl('/about', lang),
 });
 const idList = (item) => item.sessionIds || [item.id];
 const expired = (s) => Date.parse(s.startsAt) + s.durationMin * 60000 <= Date.now();
 
-function video(t, item) {
+function video(lang, item) {
+  const t = translator(lang);
   // A product can override the shared introduction with its own video and chapters.
-  const clip = item?.video || {
-    youtube: 'RQTh7gay-bo',
-    chapters: [
-      [0, t('Life on autopilot', 'ცხოვრება ავტოპილოტზე')],
-      [40, t('Following through', 'სიტყვიდან საქმემდე')],
-      [90, t('The trial session', 'საცდელი შეხვედრა')],
-    ],
-  };
+  const source = item?.video || setting('intro');
+  const clip = (lang === 'ka' && source.ka) || source.en;
+  const chapters = source.chapters || [];
   const embed = clip.vimeo
     ? 'https://player.vimeo.com/video/' + clip.vimeo
     : 'https://www.youtube-nocookie.com/embed/' + clip.youtube;
-  const link = clip.vimeo ? 'https://vimeo.com/' + clip.vimeo : 'https://youtu.be/' + clip.youtube;
-  const label = item?.video ? t(item.title.en, item.title.ka) : t('Meet Elizbar', 'გაიცანი ელიზბარი');
+  const link = videoLink(clip);
+  const label = item?.video ? item.title[lang] : t('Meet Elizbar', 'გაიცანი ელიზბარი');
   return `<div class="video-block" data-embed="${esc(embed)}">
     <div class="film"><button type="button" data-start="0" aria-label="${t('Play video', 'ვიდეოს ნახვა')}">
-    <img src="/media/elizbar.jpg" loading="lazy" alt="Elizbar Tvildiani"><span>${icon('play', 22)}${esc(label)}</span></button></div>
-    <div class="chapters">${clip.chapters.map(([sec, text]) => `<button type="button" data-start="${sec}"><b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b> ${esc(typeof text === 'string' ? text : t(text.en, text.ka))}</button>`).join('')}
+    <img src="${esc(media('portrait', lang).src)}" loading="lazy" alt="${t('Elizbar Tvildiani', 'ელიზბარ ტვილდიანი')}"><span>${icon('play', 22)}${esc(label)}</span></button></div>
+    <div class="chapters">${chapters.map(([sec, text]) => `<button type="button" data-start="${sec}"><b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</b> ${esc(text[lang])}</button>`).join('')}
     <a href="${esc(link)}" target="_blank" rel="noopener">${clip.vimeo ? 'Vimeo' : 'YouTube'} ${icon('arrow-up-right', 15)}</a></div></div>`;
 }
 
 function stats(t, profile) {
   return `<dl class="stats">${[
-    ['clock-3', '6,000+', t('Online teaching hours', 'ონლაინ სწავლების საათი')],
-    ['globe', '30', t('Countries reached', 'ქვეყანა')],
+    ['clock-3', t('6,000+', '6,000+'), t('Online teaching hours', 'ონლაინ სწავლების საათი')],
+    ['globe', t('30', '30'), t('Countries reached', 'ქვეყანა')],
     ['star', `<span data-preply-rating>${profile.rating.toFixed(1)}</span>`, t('Counseling rating', 'კონსულტაციების შეფასება')],
-    ['graduation-cap', '8', t('Years in education', 'წელი განათლებაში')],
+    ['graduation-cap', t('8', '8'), t('Years in education', 'წელი განათლებაში')],
   ]
     .map(([name, value, label]) => `<div><dt>${icon(name, 34)}${value}</dt><dd>${label}</dd></div>`)
     .join('')}</dl>`;
@@ -100,7 +98,7 @@ function reviews(t, profile) {
             <use href="#review-star"/>
           </svg>
           <strong>${profile.rating.toFixed(1)} <span>${t('out of 5', '5-დან')}</span></strong>
-          <span>${profile.count} ${t(profile.count === 1 ? 'review' : 'reviews', 'შეფასება')}</span>
+          <span>${profile.count} ${profile.count === 1 ? t('review', 'შეფასება') : t('reviews', 'შეფასება')}</span>
         </span>
         <a class="forward" href="${preply}#reviews" target="_blank" rel="noopener">${t('Reviews on Preply', 'Preply-ზე ნახვა')} ${icon('arrow-up-right', 17)}</a>
       </div>
@@ -118,10 +116,12 @@ function reviews(t, profile) {
   </section>`;
 }
 
-function newsletter(t) {
+function newsletter(lang) {
+  const t = translator(lang);
+  const picture = media('newsletter', lang);
   return `<section class="block letter">
-    <picture class="edition">${nightSource('newsletter', 'min(30vw, 230px)')}
-      <img class="letter-art" src="/media/newsletter.webp" alt="" width="720" height="480" loading="lazy"></picture>
+    <picture class="edition">${picture.custom ? '' : nightSource('newsletter', 'min(30vw, 230px)')}
+      <img class="letter-art" src="${esc(picture.src)}" alt="" width="720" height="480" loading="lazy"></picture>
     <div><h2>${t('A note from Elizbar', 'წერილი ელიზბარისგან')}</h2>
     <p>${t('Get new webinar dates, reading&nbsp;notes and occasional offers.', 'მიიღე ვებინარების განრიგი, საკითხავი მასალა და შეთავაზებები.')}</p></div>
     <form data-news><div><input class="field" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="${t('Your email address', 'შენი ელფოსტა')}" aria-label="${t('Email address', 'ელფოსტა')}">
@@ -150,15 +150,15 @@ function home(req, db, profile) {
   const highlights = getEventHighlights(db);
   const { hero, listing: cards } = homeSections(req, db, upcoming, highlights);
   const body = `${hero}<div class="container">
-    <dialog class="meet"><div><h3>${t('Meet Elizbar', 'გაიცანი ელიზბარი')}</h3><button aria-label="${t('Close', 'დახურვა')}" data-close>${icon('x', 24)}</button></div>${video(t)}</dialog>
+    <dialog class="meet"><div><h3>${t('Meet Elizbar', 'გაიცანი ელიზბარი')}</h3><button aria-label="${t('Close', 'დახურვა')}" data-close>${icon('x', 24)}</button></div>${video(lang)}</dialog>
     ${stats(t, profile)}
     <section class="block" id="upcoming"><div class="section-head"><h2>${upcoming.length ? t('Upcoming events', 'მომავალი ღონისძიებები') : t('Webinars', 'ვებინარები')}</h2>
     <a class="forward" href="/webinars">${t('View all webinars', 'ყველა ვებინარი')} ${icon('arrow-right', 19)}</a></div>
     ${cards((upcoming.length ? upcoming : sessions).slice(0, 3))}</section>
-    <section class="block" id="learning-modules"><div class="section-head"><h2>${t('Learning modules', 'სასწავლო მოდულები')}</h2>
+    ${modules.length ? `<section class="block" id="learning-modules"><div class="section-head"><h2>${t('Learning modules', 'სასწავლო მოდულები')}</h2>
     <a class="forward" href="/modules">${t('View all modules', 'ყველა მოდული')} ${icon('arrow-right', 19)}</a></div>
-    ${cards(modules.slice(0, 2))}</section>
-    ${reviews(t, profile)}${newsletter(t)}</div>`;
+    ${cards(modules.slice(0, 2))}</section>` : ''}
+    ${reviews(t, profile)}${newsletter(lang)}</div>`;
   return {
     body,
     title: t('Psychology for everyday life', 'ფსიქოლოგია ყოველდღიურ ცხოვრებაში'),
@@ -171,7 +171,7 @@ function home(req, db, profile) {
     script: ['reviews', 'portal-motion', 'mind-motion', 'portal-scene', 'home-v2'],
     structured: {
       '@type': 'WebSite',
-      name: 'Elizbar Tvildiani',
+      name: t('Elizbar Tvildiani', 'Elizbar Tvildiani'),
       inLanguage: lang,
       publisher: instructor(lang),
     },
@@ -221,12 +221,12 @@ function browse(req, db, series) {
     ${page < pages ? `<a href="${href(page + 1)}" aria-label="${t('Next', 'შემდეგი')}">${icon('arrow-right')}</a>` : ''}</nav>`
         : ''
     }
-    ${newsletter(t)}</div>`;
+    ${newsletter(lang)}</div>`;
   const heading = title + (group ? ' · ' + filters.find((f) => f[0] === group)[1] : '') +
     (page > 1 ? t(' · Page ', ' · გვერდი ') + page : '');
   return {
     title: heading,
-    description: page > 1 ? t(`Page ${page}. `, `გვერდი ${page}. `) + description : description,
+    description: page > 1 ? t('Page {page}. ', 'გვერდი {page}. ', { page }) + description : description,
     canonicalPath: path,
     index: !group,
     structured: {
@@ -265,6 +265,7 @@ function detail(req, db, item, profile) {
   const series = isSeries ? item : groupFor(item.moduleId);
   const title = item.title[lang],
     description = item.description[lang];
+  const audience = item.audience?.en ? item.audience : series?.audience;
   const owned = new Set(req.user ? getAccess(db, req.user.id).map((s) => s.id) : []);
   const remaining = idList(item).filter((id) => !owned.has(id));
   const duration =
@@ -280,9 +281,9 @@ function detail(req, db, item, profile) {
     <a class="back" href="${isSeries ? '/modules' : '/webinars'}">${icon('arrow-left', 17)} ${type}</a>
     <div class="reading"><article>
       <h1>${title}</h1><p class="lede">${description}</p>
-      <picture class="edition">${nightSource(item.art, '(max-width: 910px) 91vw, min(55vw, 732px)')}
-        <img src="${cover(item)}" class="article-art" alt="" width="478" height="267" fetchpriority="high"
-          ${artSources(item.art, '(max-width: 910px) 91vw, min(55vw, 732px)')}></picture>
+      <picture class="edition">${itemImage(item, lang) ? '' : nightSource(item.art, '(max-width: 910px) 91vw, min(55vw, 732px)')}
+        <img src="${esc(cover(item, lang))}" class="article-art" alt="" width="478" height="267" fetchpriority="high"
+          ${itemImage(item, lang) ? '' : artSources(item.art, '(max-width: 910px) 91vw, min(55vw, 732px)')}></picture>
       ${
         isSeries
           ? curriculum(item, item, lang, owned)
@@ -290,7 +291,7 @@ function detail(req, db, item, profile) {
       <p>${t('Start with a situation from your own week. Elizbar will walk through a case, then give you time to try an exercise on your own or with a partner. You decide how much to share.', 'გაიხსენე ერთი შემთხვევა გასული კვირიდან. ელიზბარი განიხილავს მაგალითს, შემდეგ კი სავარჯიშოს ინდივიდუალურად ან მეწყვილესთან ერთად შეასრულებ. თავად გადაწყვეტ, რისი გაზიარება გსურს.')}</p>`
       }
       <h2>${t('Who it’s for', 'ვისთვისაა')}</h2>
-      <p>${series?.id === 'communication-and-conflict' ? t('For people who want more honest conversations with partners, friends and colleagues, especially when they disagree.', 'მათთვის, ვისაც პარტნიორთან, მეგობრებთან და კოლეგებთან გულწრფელი საუბარი უთანხმოების დროსაც სურს.') : t('For anyone who wants to understand their choices and try a different way of responding to a familiar situation. No psychology background is needed.', 'მათთვის, ვისაც საკუთარი არჩევანის გაგება და ნაცნობ სიტუაციაზე განსხვავებული რეაქციის გამოცდა სურს. ფსიქოლოგიის ცოდნა საჭირო არ არის.')}</p>
+      <p>${audience?.[lang] ? audience[lang] : series?.id === 'communication-and-conflict' ? t('For people who want more honest conversations with partners, friends and colleagues, especially when they disagree.', 'მათთვის, ვისაც პარტნიორთან, მეგობრებთან და კოლეგებთან გულწრფელი საუბარი უთანხმოების დროსაც სურს.') : t('For anyone who wants to understand their choices and try a different way of responding to a familiar situation. No psychology background is needed.', 'მათთვის, ვისაც საკუთარი არჩევანის გაგება და ნაცნობ სიტუაციაზე განსხვავებული რეაქციის გამოცდა სურს. ფსიქოლოგიის ცოდნა საჭირო არ არის.')}</p>
       <h2>${t('What you’ll practice', 'რას ივარჯიშებ')}</h2>
       <ul>${idList(item)
         .map(byId)
@@ -302,18 +303,18 @@ function detail(req, db, item, profile) {
           : `<li>${t('Compare your approach with a real example from the group.', 'შეადარე შენი მიდგომა ჯგუფის რეალურ მაგალითს.')}</li>
       <li>${t('Choose one change to test in the next seven days.', 'აირჩიე ერთი ცვლილება, რომელსაც მომდევნო შვიდ დღეში გამოსცდი.')}</li>`
       }</ul>
-      <h2>${t('Inside a session', 'შეხვედრის გეგმა')}</h2>
+      ${(isSeries ? byId(series.sessionIds[0]) : item).durationMin !== 90 ? '' : `<h2>${t('Inside a session', 'შეხვედრის გეგმა')}</h2>
       <table><thead><tr><th>${t('Time', 'დრო')}</th><th>${t('Activity', 'აქტივობა')}</th></tr></thead><tbody>
       ${[
-        ['00–15', t('Opening question and introductions', 'შესავალი და გაცნობა')],
-        ['15–40', t('Case study with Elizbar', 'შემთხვევის განხილვა ელიზბართან')],
-        ['40–70', t('Guided practice and discussion', 'სავარჯიშო და განხილვა')],
-        ['70–90', t('Questions and next steps', 'კითხვები და შემდეგი ნაბიჯები')],
+        [t('00–15', '00–15'), t('Opening question and introductions', 'შესავალი და გაცნობა')],
+        [t('15–40', '15–40'), t('Case study with Elizbar', 'შემთხვევის განხილვა ელიზბართან')],
+        [t('40–70', '40–70'), t('Guided practice and discussion', 'სავარჯიშო და განხილვა')],
+        [t('70–90', '70–90'), t('Questions and next steps', 'კითხვები და შემდეგი ნაბიჯები')],
       ]
         .map(([timing, label]) => `<tr><td>${timing} ${t('min', 'წთ')}</td><td>${label}</td></tr>`)
         .join('')}
-      </tbody></table>
-      ${video(t, item)}
+      </tbody></table>`}
+      ${video(lang, item)}
       ${series && !isSeries ? curriculum(series, item, lang, owned) : ''}
     </article>
     <aside class="join-box"><div class="tagline">${icon(isSeries ? 'layers' : 'video', 19)} ${ended ? t('Session recap', 'შეხვედრის შეჯამება') : isSeries ? series.sessionIds.length + t(' webinars', ' ვებინარი') : t('Live webinar', 'ონლაინ ვებინარი')}</div>
@@ -342,13 +343,13 @@ function detail(req, db, item, profile) {
     body,
     canonicalPath: route(item),
     breadcrumbs: [[t('Home', 'მთავარი'), '/'], [type, catalogPath(isSeries, 1)], [title, route(item)]],
-    image: cover(item),
+    image: cover(item, lang),
     script: 'reviews',
     structured: {
       '@type': isSeries ? 'Course' : 'EducationEvent',
       name: title,
       description,
-      image: config.baseUrl + cover(item),
+      image: config.baseUrl + cover(item, lang),
       ...(isSeries
         ? {
             provider: instructorInfo,
@@ -370,36 +371,37 @@ function detail(req, db, item, profile) {
 }
 
 function about(req, profile) {
-  const t = translator(req.lang);
+  const lang = req.lang;
+  const t = translator(lang);
   const books = [
     [
-      'The Creative Act',
-      'Rick Rubin',
+      t('The Creative Act', 'The Creative Act'),
+      t('Rick Rubin', 'Rick Rubin'),
       t('What happens when we pay closer attention?', 'რა ხდება, როცა უფრო დაკვირვებულები ვართ?'),
     ],
     [
-      'Meditations',
-      'Marcus Aurelius',
+      t('Meditations', 'Meditations'),
+      t('Marcus Aurelius', 'Marcus Aurelius'),
       t('A private notebook on judgment and self-discipline.', 'პირადი ჩანაწერები განსჯასა და თვითდისციპლინაზე.'),
     ],
     [
-      'Man’s Search for Meaning',
-      'Viktor E. Frankl',
+      t('Man’s Search for Meaning', 'Man’s Search for Meaning'),
+      t('Viktor E. Frankl', 'Viktor E. Frankl'),
       t('A deeply personal account of purpose in adversity.', 'პირადი ისტორია სირთულეების დროს აზრის პოვნაზე.'),
     ],
     [
-      'What the Buddha Taught',
-      'Walpola Rahula',
+      t('What the Buddha Taught', 'What the Buddha Taught'),
+      t('Walpola Rahula', 'Walpola Rahula'),
       t('An introduction to Buddhist thought and practice.', 'ბუდისტური აზროვნებისა და პრაქტიკის შესავალი.'),
     ],
     [
-      'Siddhartha',
-      'Hermann Hesse',
+      t('Siddhartha', 'Siddhartha'),
+      t('Hermann Hesse', 'Hermann Hesse'),
       t('A novel about finding your own way to learn.', 'რომანი სწავლის საკუთარი გზის პოვნაზე.'),
     ],
     [
-      'Man and His Symbols',
-      'Carl G. Jung',
+      t('Man and His Symbols', 'Man and His Symbols'),
+      t('Carl G. Jung', 'Carl G. Jung'),
       t('A visual exploration of dreams and symbols.', 'სიზმრებისა და სიმბოლოების ვიზუალური კვლევა.'),
     ],
   ];
@@ -407,11 +409,11 @@ function about(req, profile) {
     <div class="bio"><div><div class="eyebrow">${t('About me', 'ჩემ შესახებ')}</div>
       <h1>${t('I’m Elizbar.', 'მე ელიზბარი ვარ.')}</h1>
       <p>${t('I’m a psychology educator, lecturer and counselor with a background in clinical psychology. I’ve spent eight years in education, six of them teaching online.', 'ფსიქოლოგიის პედაგოგი, ლექტორი და კონსულტანტი ვარ. ჩემი სფეროა კლინიკური ფსიქოლოგია. განათლების სფეროში რვა წელია ვმუშაობ, აქედან ექვსი წელია ონლაინ ვასწავლი.')}</p>
-      <p>${t('My favorite questions come from ordinary moments. Why did I go quiet in that meeting? Why am I still putting off a decision I made last month? These are the kinds of questions we work on together.', 'ყველაზე საინტერესო კითხვები ყოველდღიურობაში მიჩნდება. რატომ გავჩუმდი შეხვედრაზე? რატომ ვდებ იმას, რაც გასულ თვეს გადავწყვიტე? ასეთ კითხვებზე ერთად ვმუშაობთ.')}</p></div>${video(t)}</div>
+      <p>${t('My favorite questions come from ordinary moments. Why did I go quiet in that meeting? Why am I still putting off a decision I made last month? These are the kinds of questions we work on together.', 'ყველაზე საინტერესო კითხვები ყოველდღიურობაში მიჩნდება. რატომ გავჩუმდი შეხვედრაზე? რატომ ვდებ იმას, რაც გასულ თვეს გადავწყვიტე? ასეთ კითხვებზე ერთად ვმუშაობთ.')}</p></div>${video(lang)}</div>
     ${stats(t, profile)}<section class="block"><h2>${t('Schools of thought', 'სწავლების მიმართულებები')}</h2>
     <div class="schools">${[t('Clinical psychology', 'კლინიკური ფსიქოლოგია'), t('Neuroscience', 'ნეირომეცნიერება'), t('Stoicism', 'სტოიციზმი'), t('Buddhism', 'ბუდიზმი'), t('Jungian psychology', 'იუნგის ფსიქოლოგია')].map((s) => `<span>${s}</span>`).join('')}</div></section>
     <section class="block"><h2>${t('My reading list', 'ჩემი საკითხავი სია')}</h2><div class="books">${books.map(([name, author, text], i) => `<article><span>0${i + 1}</span><div><h3>${name}</h3><b>${author}</b><p>${text}</p></div></article>`).join('')}</div></section>
-    ${newsletter(t)}</div>`;
+    ${newsletter(lang)}</div>`;
   return {
     title: t('About Elizbar', 'ელიზბარის შესახებ'),
     description: t(
@@ -420,15 +422,15 @@ function about(req, profile) {
     ),
     canonicalPath: '/about',
     body,
-    image: '/media/elizbar.jpg',
+    image: media('portrait', lang).src,
     structured: {
       '@type': 'ProfilePage',
       inLanguage: req.lang,
       mainEntity: {
         ...instructor(req.lang),
         jobTitle: t('Psychology educator', 'ფსიქოლოგიის პედაგოგი'),
-        image: config.baseUrl + '/media/elizbar.jpg',
-        sameAs: [preply, 'https://www.linkedin.com/in/elizbar-tvildiani/'],
+        image: config.baseUrl + media('portrait', lang).src,
+        sameAs: [preply, setting('social').linkedin].filter(Boolean),
       },
     },
   };

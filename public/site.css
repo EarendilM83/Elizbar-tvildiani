@@ -217,6 +217,64 @@ input[type='radio'] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* Fields the owner arranges in the back office. Registration, checkout and profile share them. */
+.form-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.form-field .auth-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font: 600 14px/1.4 var(--sans);
+}
+.form-field .auth-label .muted {
+  font-weight: 400;
+}
+.form-field small.muted {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.form-field .auth-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  cursor: pointer;
+}
+.form-field .auth-opt input {
+  margin: 2px 0 0;
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.form-field .field {
+  margin: 0;
+}
+textarea.field {
+  resize: vertical;
+  font-family: inherit;
+}
+.form-select {
+  position: relative;
+  display: block;
+}
+.form-select .field {
+  appearance: none;
+  padding-right: 40px;
+}
+.form-select svg {
+  position: absolute;
+  right: 14px;
+  top: calc(50% - 8px);
+  pointer-events: none;
+}
 .site-head {
   position: relative;
   z-index: 5;

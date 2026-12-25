@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { config } from './config.js';
+import { fill, template } from './content/emails.js';
 
 export const devOutbox = [];
 
@@ -10,24 +11,51 @@ export function escapeHtml(value) {
   );
 }
 
-// Links are added only to lines containing an absolute URL on this site.
-function letter(subject, text) {
-  const lines = text.split('\n').map((line) => {
-    const safe = escapeHtml(line);
-    return line.startsWith(config.baseUrl + '/') && !/\s/.test(line)
-      ? `<a style="color:#2345c0;word-break:break-all" href="${safe}">${safe}</a>`
-      : safe;
+const ours = (line) => line.startsWith(config.baseUrl + '/') && !/\s/.test(line);
+
+// Inline styles and tables keep the layout intact in Gmail, Outlook and Apple Mail.
+// The first link of a message is its button. Later ones, such as unsubscribe, stay small.
+export function letter({ subject, text, button = '', lang = 'en', frame }) {
+  const { header, footer } = frame || template('frame', lang);
+  const font = "Arial,'Noto Sans Georgian',sans-serif";
+  let pressed = !button;
+  const blocks = text.split(/\n{2,}/).map((block) => {
+    const lines = block.split('\n').map((line) => {
+      const safe = escapeHtml(line);
+      if (!ours(line)) return safe;
+      if (!pressed) {
+        pressed = true;
+        return `<a href="${safe}" style="display:inline-block;background:#233eff;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:8px;padding:13px 22px">${escapeHtml(button)}</a>`;
+      }
+      return `<a href="${safe}" style="color:#5d606c;font-size:13px;word-break:break-all">${safe}</a>`;
+    });
+    return `<p style="margin:0 0 18px">${lines.join('<br>')}</p>`;
   });
-  return `<div style="margin:auto;max-width:540px;padding:32px 20px;color:#161926;font:16px/1.6 Arial,sans-serif">
-    <div style="border-bottom:1px solid #ddd;padding-bottom:20px;font:bold 20px Georgia,serif">Elizbar Tvildiani</div>
-    <h1 style="font:normal 30px/1.25 Georgia,serif">${escapeHtml(subject)}</h1>
-    <p>${lines.join('<br>')}</p></div>`;
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;background:#f5f4f0;color:#16171d;font:16px/1.6 ${font}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:14px;text-align:left">
+<tr><td style="padding:22px 30px;border-bottom:1px solid #e6e6ea;font:bold 19px Georgia,'Noto Serif Georgian',serif">${escapeHtml(header)}</td></tr>
+<tr><td style="padding:28px 30px 12px;font:16px/1.6 ${font}"><h1 style="margin:0 0 20px;font:normal 28px/1.3 Georgia,'Noto Serif Georgian',serif">${escapeHtml(subject)}</h1>
+${blocks.join('\n')}</td></tr>
+${footer ? `<tr><td style="padding:16px 30px 24px;border-top:1px solid #e6e6ea;color:#5d606c;font:13px/1.5 ${font}">${escapeHtml(footer).replaceAll('\n', '<br>')}</td></tr>` : ''}
+</table></td></tr></table></body></html>`;
 }
 
-export async function sendEmail({ to, name = '', subject, text, html }) {
+// Turn an editable template into a message.
+export function compose(id, lang, values) {
+  const side = lang === 'ka' ? 'ka' : 'en';
+  const { subject, button, body } = template(id, side);
+  // Anyone can register with someone else’s address. Don’t deliver a link disguised as a name.
+  if (/https?:|www\.|\//i.test(values.name || '')) values = { ...values, name: '' };
+  return { subject: fill(subject, values).replace(/\s+/g, ' '), text: fill(body, values), button, lang: side };
+}
+
+export async function sendEmail({ to, name = '', subject, text, html, button, lang }) {
+  html ||= letter({ subject, text, button, lang });
   if (!config.brevo.apiKey || process.env.NODE_ENV === 'test') {
     if (config.production) throw new Error('Email delivery is not configured');
-    devOutbox.push({ to, subject, text });
+    devOutbox.push({ to, subject, text, html });
     if (devOutbox.length > 50) devOutbox.shift();
     if (process.env.NODE_ENV === 'development' && config.databasePath !== ':memory:') {
       // The local mailbox is outside public/. Never expose reset or verification links via HTTP.
@@ -44,7 +72,7 @@ export async function sendEmail({ to, name = '', subject, text, html }) {
                 '<header>To ' +
                 escapeHtml(msg.to) +
                 '</header>' +
-                letter(msg.subject, msg.text) +
+                msg.html.replace(/^[^]*?<body/, '<div').replace(/<\/body>[^]*$/, '</div>') +
                 '</article><hr>'
             )
             .join(''),
@@ -63,50 +91,55 @@ export async function sendEmail({ to, name = '', subject, text, html }) {
       to: [{ email: to, name: name || undefined }],
       subject,
       textContent: text,
-      htmlContent: html || letter(subject, text),
+      htmlContent: html,
     }),
   });
   if (!response.ok) throw new Error(`Email delivery failed (${response.status})`);
   return response.json();
 }
 
-const hello = (name, ka) => (ka ? 'გამარჯობა' : 'Hello') + (name ? ', ' + name : '') + '!\n\n';
+// Ask Brevo what is ready. Nothing here changes the Brevo account.
+export async function brevoStatus(request = fetch) {
+  const state = { key: !!config.brevo.apiKey, sender: null, list: null, error: null };
+  if (!state.key) return state;
+  const ask = async (path) => {
+    const response = await request('https://api.brevo.com/v3' + path, {
+      signal: AbortSignal.timeout(8000),
+      headers: { 'api-key': config.brevo.apiKey, accept: 'application/json' },
+    });
+    if (!response.ok) throw Object.assign(new Error('Brevo ' + response.status), { status: response.status });
+    return response.json();
+  };
+  try {
+    const { senders = [] } = await ask('/senders');
+    state.sender = senders.some((s) => s.active && s.email?.toLowerCase() === config.brevo.fromEmail.toLowerCase());
+    if (config.brevoNewsletterListId) {
+      try {
+        state.list = (await ask('/contacts/lists/' + config.brevoNewsletterListId)).name || true;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        state.list = false;
+      }
+    }
+  } catch (error) {
+    state.error = error.status === 401 ? 'key' : 'unreachable';
+  }
+  return state;
+}
+
 export const emails = {
-  verify(name, link, lang) {
-    const ka = lang === 'ka';
-    return {
-      subject: ka ? 'დაადასტურეთ ელფოსტა' : 'Confirm your email',
-      text:
-        hello(name, ka) +
-        (ka
-          ? `რეგისტრაციის დასასრულებლად დაადასტურეთ ელფოსტა ამ ბმულით. ბმული მოქმედებს 24 საათის განმავლობაში.\n${link}\n\nთუ რეგისტრაცია თქვენ არ დაგიწყიათ, უგულებელყავით ეს წერილი.\n\nელიზბარი`
-          : `Use this link to finish setting up your account. It works for 24 hours.\n${link}\n\nIf you didn't sign up, you can ignore this email.\n\nElizbar`),
-    };
-  },
-  reset(name, link, lang) {
-    const ka = lang === 'ka';
-    return {
-      subject: ka ? 'პაროლის აღდგენა' : 'Reset your password',
-      text:
-        hello(name, ka) +
-        (ka
-          ? `ახალი პაროლის შესაქმნელად მიჰყევით ბმულს ერთი საათის განმავლობაში.\n${link}\n\nთუ პაროლის აღდგენა თქვენ არ მოგითხოვიათ, უგულებელყავით ეს წერილი.\n\nელიზბარი`
-          : `Use this link within the next hour to choose a new password.\n${link}\n\nIf you didn't request this, you can ignore this email. Your password will stay the same.\n\nElizbar`),
-    };
-  },
-  receipt(order, lang) {
-    const price = `${(order.amount_cents / 100).toFixed(2)} ${order.currency}`;
-    const link = config.baseUrl + '/account/history';
-    return lang === 'ka'
-      ? {
-          subject: 'გადახდა დადასტურებულია',
-          text: `გმადლობთ!\n\n${order.product_name}\nგადახდილი თანხა — ${price}\nშეკვეთა — ${order.id}\n\nშეკვეთის დეტალები\n${link}\n\nელიზბარი`,
-        }
-      : {
-          subject: 'Payment received',
-          text: `Thank you for joining!\n\n${order.product_name}\nPaid in full · ${price}\nOrder ${order.id}\n\nView your purchase history\n${link}\n\nElizbar`,
-        };
-  },
+  verify: (name, link, lang) => compose('verify', lang, { name, link }),
+  reset: (name, link, lang) => compose('reset', lang, { name, link }),
+  password: (name, lang) => compose('password', lang, { name, link: config.baseUrl + '/forgot?lang=' + (lang === 'ka' ? 'ka' : 'en') }),
+  receipt: (order, lang, name = '') =>
+    compose('receipt', lang, {
+      name,
+      webinars: order.product_name,
+      amount: `${(order.amount_cents / 100).toFixed(2)} ${order.currency}`,
+      order: order.id,
+      link: config.baseUrl + '/account/history',
+    }),
+  // A safety checklist for the site's own administrators. Kept out of the editor on purpose.
   cryptoReported: (order, user) => ({
     subject: 'USDT payment awaiting review',
     text: `${user.email} reported a USDT (BEP20) payment for ${order.product_name}.\nOrder ${order.id}\nAmount ${(order.amount_cents / 100).toFixed(2)} USDT\nTransaction hash ${order.provider_ref}\nDestination ${order.walletAddress}\n\nA transaction hash is public. Independently verify that the buyer controls the sender address. Check the BEP20 token contract, destination, amount and finality before granting access.`,

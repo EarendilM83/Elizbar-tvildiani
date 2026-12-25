@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { config } from './config.js';
-import { sendEmail } from './email.js';
+import { compose, sendEmail } from './email.js';
 import { requireAdmin, validEmail, limited } from './auth.js';
+import { translator } from './content/texts.js';
 
 export function subscribed(db, email) {
   return !!db.prepare('SELECT 1 FROM newsletter_subscribers WHERE email = ?').get(email);
@@ -26,7 +27,7 @@ function signedEmail(token) {
 }
 
 // Only change membership of the designated marketing list. Transactional mail is separate.
-async function syncContact(email, name, add) {
+export async function syncContact(email, name, add) {
   const list = config.brevoNewsletterListId;
   if (!config.brevo.apiKey || !list || process.env.NODE_ENV === 'test') return;
   const path = add ? '' : `/lists/${list}/contacts/remove`;
@@ -51,17 +52,7 @@ export async function subscribe(db, email, name, source = 'form', lang = 'en') {
     )
     .run(email, name || null, source, lang);
   if (!result.changes) return;
-  const link = unsubscribeLink(email, lang);
-  const welcome =
-    lang === 'ka'
-      ? {
-          subject: 'გმადლობთ გამოწერისთვის',
-          text: `ახლა ელფოსტით მიიღებთ სიახლეებს ვებინარების, მოდულებისა და შეთავაზებების შესახებ.\n\nგამოწერის გაუქმება\n${link}`,
-        }
-      : {
-          subject: 'Thanks for subscribing',
-          text: `I’ll send you updates about new webinars, modules and offers.\n\nElizbar\n\nUnsubscribe\n${link}`,
-        };
+  const welcome = compose('welcome', lang, { name, unsubscribe: unsubscribeLink(email, lang) });
   try {
     await sendEmail({ to: email, name, ...welcome });
   } catch (err) {
@@ -105,11 +96,11 @@ export function newsletterRoutes(app, db) {
 
   app.post('/api/newsletter/unsubscribe', async (req, res) => {
     const email = signedEmail(req.body?.token);
-    const ka = req.lang === 'ka';
+    const t = translator(req.lang);
     if (!email)
       return res
         .status(400)
-        .json({ error: 'invalid_token', message: ka ? 'ბმული არასწორია.' : 'This unsubscribe link is invalid.' });
+        .json({ error: 'invalid_token', message: t('This unsubscribe link is invalid.', 'ბმული არასწორია.') });
     try {
       await unsubscribe(db, email);
       res.json({ ok: true });
@@ -119,7 +110,7 @@ export function newsletterRoutes(app, db) {
         .status(502)
         .json({
           error: 'provider_error',
-          message: ka ? 'გთხოვთ, სცადოთ ხელახლა.' : 'We couldn’t update the mailing list. Please try again.',
+          message: t('We couldn’t update the mailing list. Please try again.', 'გთხოვთ, სცადოთ ხელახლა.'),
         });
     }
   });

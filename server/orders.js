@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { config } from './config.js';
-import { sessions, modules, byId } from './catalog.js';
+import { sessions, modules, byId, anySession } from './catalog.js';
+import { getForm, saveAnswers } from './content/forms.js';
+import { collectAnswers } from './content/fields.js';
 import { getProvider, listMethods } from './payments/index.js';
 import { stripeProvider } from './payments/stripe.js';
 import { paypalProvider } from './payments/paypal.js';
@@ -44,19 +46,24 @@ export function getOrders(db, userId) {
 export function getAdminOrders(db) {
   return db
     .prepare(
-      `${withSelection}, u.email ${fromOrders} JOIN users u ON u.id = o.user_id
+      `${withSelection}, u.email, u.name ${fromOrders} JOIN users u ON u.id = o.user_id
     ORDER BY (o.status = 'awaiting_confirmation') DESC, o.rowid DESC LIMIT 500`
     )
     .all()
-    .map((o) => ({ ...view(o), email: o.email, providerRef: o.provider_ref, walletAddress: o.walletAddress }));
+    .map((o) => ({
+      ...view(o), userId: o.user_id, email: o.email, name: o.name, providerRef: o.provider_ref, walletAddress: o.walletAddress,
+    }));
 }
 
 // Keep paid links out of the public catalog. Session overrides module, then general.
-function privateLink(key, session) {
-  for (const slug of [session.id, session.moduleId, '']) {
+// A link saved in the back office takes priority over the server setting of the same scope.
+const linkFields = { MEETING_URL: 'meeting', TELEGRAM_URL: 'telegram', MATERIALS_URL: 'materials' };
+export function privateLink(db, key, session) {
+  const saved = db.prepare('SELECT * FROM webinar_links WHERE id = ?');
+  for (const slug of session ? [session.id, session.moduleId, ''] : ['']) {
     if (slug == null) continue;
     const envKey = slug ? key + '_' + slug.toUpperCase().replace(/[^A-Z0-9]/g, '_') : key;
-    const value = process.env[envKey]?.trim();
+    const value = saved.get(slug || '*')?.[linkFields[key]] || process.env[envKey]?.trim();
     if (!value) continue;
     if (!URL.canParse(value) || new URL(value).protocol !== 'https:') return null;
     return value;
@@ -72,17 +79,17 @@ export function getAccess(db, userId, lang = 'en') {
     )
     .all(userId);
   return owned
-    .map((row) => byId(row.session_id))
+    .map((row) => anySession(row.session_id))
     .filter(Boolean)
     .map((session) => {
-      const meetingUrl = privateLink('MEETING_URL', session);
+      const meetingUrl = privateLink(db, 'MEETING_URL', session);
       const event = eventFor(session, config.baseUrl, meetingUrl, language(lang));
       return {
         id: session.id,
         meetingUrl,
-        telegramUrl: privateLink('TELEGRAM_URL', session),
+        telegramUrl: privateLink(db, 'TELEGRAM_URL', session),
         materialsUrl:
-          Date.now() >= event.end.getTime() + 48 * 3600e3 ? privateLink('MATERIALS_URL', session) : null,
+          Date.now() >= event.end.getTime() + 48 * 3600e3 ? privateLink(db, 'MATERIALS_URL', session) : null,
         google: googleLink(event),
         ics: `/api/access/${session.id}/calendar.ics?lang=${language(lang)}`,
       };
@@ -179,7 +186,7 @@ export function orderRoutes(app, db) {
     const fresh = q.get.get(order.id);
     const user = q.user.get(order.user_id);
     try {
-      await sendEmail({ to: user.email, name: user.name, ...emails.receipt(fresh, fresh.lang || user.lang) });
+      await sendEmail({ to: user.email, name: user.name, ...emails.receipt(fresh, fresh.lang || user.lang, user.name) });
     } catch (err) {
       console.error('[receipt]', err.message);
     }
@@ -237,6 +244,8 @@ export function orderRoutes(app, db) {
       const lang = language(req.body?.lang ?? req.lang ?? req.user.lang);
       const cart = selection(sessionIds, lang);
       if (!cart) return fail(res, 400, 'invalid_selection');
+      const details = collectAnswers(getForm(db, 'checkout').fields, req.body?.answers, lang);
+      if (details.error) return res.status(400).json({ error: 'invalid_field', ...details.error });
       const provider = getProvider(method);
       if (!provider?.enabled()) return fail(res, 503, 'method_unavailable');
       const userId = req.user.id;
@@ -258,6 +267,7 @@ export function orderRoutes(app, db) {
         if (active.capture_started_at) return fail(res, 409, 'awaiting_confirmation');
         if (provider !== cryptoProvider && !active.url) return fail(res, 409, 'too_many_tries');
         const crypto = provider === cryptoProvider ? (await provider.start(active)).crypto : null;
+        saveAnswers(db, 'order', active.id, details.answers);
         return res.json({ order: view(active), redirectUrl: active.url, crypto });
       }
       if (q.rate.get(userId).count >= 20) return fail(res, 429, 'too_many_tries');
@@ -274,6 +284,7 @@ export function orderRoutes(app, db) {
         q.insert.run(id, userId, cart.productId, cart.name, cart.total, provider.id);
         q.details.run(id, lang, provider === cryptoProvider ? config.crypto.usdtBep20Address : null);
         for (const session of cart.items) q.insertSession.run(id, session.id, session.priceCents);
+        saveAnswers(db, 'order', id, details.answers);
         db.exec('COMMIT');
       } catch (err) {
         db.exec('ROLLBACK');
@@ -371,7 +382,7 @@ export function orderRoutes(app, db) {
     const lang = language(req.query.lang);
     const entry = getAccess(db, req.user.id, lang).find((s) => s.id === req.params.id);
     if (!entry) return fail(res, 404, 'not_found');
-    const event = eventFor(byId(entry.id), config.baseUrl, entry.meetingUrl, lang);
+    const event = eventFor(anySession(entry.id), config.baseUrl, entry.meetingUrl, lang);
     res
       .set('Cache-Control', 'private, no-store')
       .attachment(entry.id + '.ics')

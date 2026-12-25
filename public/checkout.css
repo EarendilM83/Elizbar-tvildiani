@@ -70,9 +70,7 @@
 }
 .pick,
 .check-all,
-.method,
-.customer,
-.optin {
+.method {
   display: flex;
   gap: 14px;
   align-items: center;
@@ -156,20 +154,24 @@
   color: #75767e;
   cursor: not-allowed;
 }
-.customer,
-.optin {
-  font-size: 14px;
-  padding: 12px 0 0;
-  gap: 9px;
-  margin-top: 13px;
+.pay-details {
+  display: grid;
+  gap: 15px;
+  margin: 22px 0 4px;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
 }
-.optin {
-  align-items: start;
-  border: none;
+.pay-details legend {
+  float: left;
+  width: 100%;
   padding: 0;
+  font: 650 16px var(--sans);
 }
-.optin input {
-  margin-top: 2px !important;
+.pay-details .field[readonly] {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--ink) 4%, white);
 }
 .pay-box .muted {
   font-size: 14px;

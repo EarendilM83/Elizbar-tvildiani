@@ -1,5 +1,6 @@
-// Stable slugs also identify order lines. Keep sold sessions when adding new dates.
-// Initial programme, times and USD prices are proposals for review.
+// The starting programme. The back office saves changes and new events in the database, and
+// loadCatalog() puts them over these defaults. Stable slugs also identify order lines, so an
+// event can be hidden but never removed.
 const l = (en, ka) => ({ en, ka });
 const communication = 'communication-and-conflict';
 const mindset = 'self-awareness';
@@ -16,7 +17,7 @@ const session = (id, moduleId, art, date, title, description, question, exercise
   priceCents: moduleId ? 2900 : 4900,
 });
 
-export const sessions = [
+const defaultSessions = [
   session(
     'difficult-conversations',
     communication,
@@ -229,37 +230,83 @@ export const sessions = [
   ),
 ];
 
-function series(id, title, description) {
-  const group = sessions.filter((s) => s.moduleId === id);
-  return {
-    id,
-    title,
-    description,
-    art: id,
-    startsAt: group[0].startsAt,
-    sessionIds: group.map((s) => s.id),
-    priceCents: group.reduce((n, s) => n + s.priceCents, 0),
-    durationMin: group.reduce((n, s) => n + s.durationMin, 0),
-  };
-}
-
-export const modules = [
-  series(
-    communication,
-    l('Communication & Conflict', 'კომუნიკაცია და კონფლიქტი'),
-    l(
+const defaultModules = [
+  {
+    id: communication,
+    art: communication,
+    title: l('Communication & Conflict', 'კომუნიკაცია და კონფლიქტი'),
+    description: l(
       'Follow a difficult conversation from its first sentence to the work of rebuilding trust. Each week, bring one real exchange to practice with.',
       'გაიარე რთული საუბრის გზა პირველი წინადადებიდან ნდობის აღდგენამდე. ყოველ კვირას მოიტანე ერთი მაგალითი შენი გამოცდილებიდან.'
-    )
-  ),
-  series(
-    mindset,
-    l('The Practice of Self-Awareness', 'თვითშემეცნების პრაქტიკა'),
-    l(
+    ),
+  },
+  {
+    id: mindset,
+    art: mindset,
+    title: l('The Practice of Self-Awareness', 'თვითშემეცნების პრაქტიკა'),
+    description: l(
       'Explore the effects of attention, habit and other people’s expectations on your daily decisions through five guided experiments.',
       'ხუთი პრაქტიკული სავარჯიშოთი გამოიკვლიე, როგორ მოქმედებს ყურადღება, ჩვევები და სხვისი მოლოდინები ყოველდღიურ არჩევანზე.'
-    )
-  ),
+    ),
+  },
 ];
-export const byId = (id) => sessions.find((s) => s.id === id);
-export const groupFor = (id) => modules.find((m) => m.id === id);
+
+// Live arrays. Every page reads these, so a saved change shows on the next request.
+export const sessions = []; // on the site
+export const modules = []; // on the site, with at least one visible webinar
+export const allSessions = []; // including hidden ones, for past orders and the back office
+export const allModules = [];
+
+function readRows(db, table) {
+  return db.prepare(`SELECT id, data FROM ${table} ORDER BY rowid`).all().map((row) => ({ ...JSON.parse(row.data), id: row.id }));
+}
+
+// Pages can print either language without checking. English stands in for missing Georgian.
+const words = ['title', 'description', 'question', 'exercise', 'audience'];
+function complete(item) {
+  const result = { ...item };
+  for (const key of words)
+    if (item[key]) result[key] = { en: item[key].en || item[key].ka, ka: item[key].ka || item[key].en };
+  return result;
+}
+export const isBuiltIn = (id) => [...defaultSessions, ...defaultModules].some((item) => item.id === id);
+
+function merge(defaults, rows) {
+  const saved = new Map(rows.map((row) => [row.id, row]));
+  const items = defaults.map((item) => ({ visible: true, ...item, ...saved.get(item.id) }));
+  return items.concat(rows.filter((row) => !defaults.some((item) => item.id === row.id))).map(complete);
+}
+const replace = (list, items) => list.splice(0, list.length, ...items);
+
+export function loadCatalog(db) {
+  const rows = db ? [readRows(db, 'webinars'), readRows(db, 'learning_modules')] : [[], []];
+  const every = merge(defaultSessions, rows[0]).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const groups = merge(defaultModules, rows[1]).map((item) => {
+    const group = every.filter((s) => s.moduleId === item.id && s.visible);
+    return {
+      ...item,
+      startsAt: group[0]?.startsAt,
+      sessionIds: group.map((s) => s.id),
+      priceCents: group.reduce((n, s) => n + s.priceCents, 0),
+      durationMin: group.reduce((n, s) => n + s.durationMin, 0),
+    };
+  });
+  replace(allSessions, every);
+  replace(allModules, groups);
+  replace(modules, groups.filter((m) => m.visible && m.sessionIds.length)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)));
+  // While its module is hidden, a visible webinar stands on its own.
+  replace(sessions, every.filter((s) => s.visible)
+    .map((s) => (s.moduleId && !groupFor(s.moduleId) ? { ...s, moduleId: null } : s)));
+}
+export function byId(id) {
+  return sessions.find((s) => s.id === id);
+}
+export function groupFor(id) {
+  return modules.find((m) => m.id === id);
+}
+loadCatalog();
+
+// A buyer keeps access to a webinar that was later hidden.
+export const anySession = (id) => allSessions.find((s) => s.id === id);
+export const anyModule = (id) => allModules.find((m) => m.id === id);
