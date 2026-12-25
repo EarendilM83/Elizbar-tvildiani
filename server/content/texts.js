@@ -12,28 +12,14 @@ const known = new Map(registry.map((item) => [item.id, item]));
 export const textById = (id) => known.get(id);
 
 let overrides = new Map();
-let recorder = null;
-
 export function translator(lang) {
   const side = lang === 'ka' ? 'ka' : 'en';
   return (en, ka, values) => {
     const key = join(en, ka);
-    recorder?.add(key);
     let text = overrides.get(key)?.[side];
     if (text === undefined) text = side === 'ka' ? ka : en;
     return values ? text.replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all) : text;
   };
-}
-
-// List the texts that a synchronous page render uses, in the order they appear.
-export function recordTexts(render) {
-  recorder = new Set();
-  try {
-    render();
-    return [...recorder].map((key) => textId(...key.split('\u0000'))).filter((id) => known.has(id));
-  } finally {
-    recorder = null;
-  }
 }
 
 // A few headings carry a coloured phrase or a line break. The owner sees [brackets] and a

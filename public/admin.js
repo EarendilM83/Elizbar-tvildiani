@@ -86,7 +86,8 @@ function clearErrors(root) {
   for (const el of $$('[aria-invalid]', root)) el.removeAttribute('aria-invalid');
 }
 function showError(input, message) {
-  const block = input?.closest('.field-block, .text-row, .field-item, .card');
+  let block = input?.closest('.field-block, .text-row, .field-item');
+  while (block && !$('.error', block)) block = block.parentElement.closest('.field-block, .text-row, .field-item');
   const note = block && $('.error', block);
   if (note) { note.textContent = message; note.hidden = false; }
   if (!input) return;

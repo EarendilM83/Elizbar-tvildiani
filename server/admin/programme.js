@@ -65,7 +65,7 @@ function editor(req, db, item, kind) {
   const base = webinar ? '/admin/webinars' : '/admin/modules';
   const removable = !isNew && !isBuiltIn(item.id) && !hasOrders(db, item);
   const hidden = t('Buyers keep their access when something is hidden.', 'დამალვის შემდეგ მყიდველებს წვდომა უნარჩუნდებათ.');
-  const body = `${people && webinar ? message('information', t(`${people} people have paid for this webinar`, `ეს ვებინარი ${people} ადამიანმა შეიძინა`), t('They are not told automatically if you change the date or time.', 'თარიღის ან დროის შეცვლისას მათ ავტომატური შეტყობინება არ მისდით.')) : ''}
+  const body = `${people && webinar ? message('information', people === 1 ? t('1 person has paid for this webinar', 'ეს ვებინარი 1 ადამიანმა შეიძინა') : t(`${people} people have paid for this webinar`, `ეს ვებინარი ${people} ადამიანმა შეიძინა`), t('They are not told automatically if you change the date or time.', 'თარიღის ან დროის შეცვლისას მათ ავტომატური შეტყობინება არ მისდით.')) : ''}
     <form class="editor" data-save="${isNew ? 'POST' : 'PUT'}" data-url="/admin/api/${webinar ? 'webinars' : 'modules'}${isNew ? '' : '/' + item.id}" data-next="${base}/">
       <div class="stack">
         <section class="card"><header><h2>${t('Words', 'ტექსტი')}</h2><span class="subtle">${t('English is shown wherever Georgian is empty.', 'თუ ქართული ცარიელია, გამოჩნდება ინგლისური.')}</span></header>

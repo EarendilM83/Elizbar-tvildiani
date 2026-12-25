@@ -70,9 +70,7 @@
 }
 .pick,
 .check-all,
-.method,
-.customer,
-.optin {
+.method {
   display: flex;
   gap: 14px;
   align-items: center;

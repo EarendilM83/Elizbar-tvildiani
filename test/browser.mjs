@@ -963,10 +963,11 @@ try {
   assert.equal(unauthorized.status(), 404);
   await admin.goto('/signup');
   await signup(admin, 'reviewer@example.org');
-  await admin.goto('/admin');
-  assert.equal(await admin.textContent('.dash-amount strong'), '$116');
-  admin.on('dialog', (dialog) => dialog.accept());
+  await admin.goto('/admin/orders');
+  assert.equal(await admin.textContent('.table tbody .number strong'), '$116');
+  await admin.click('.table .row-link');
   await admin.click('[value=mark-paid]');
+  await admin.click('.modal [value=yes]');
   await admin.waitForSelector('[data-review]', { state: 'detached' });
   await p.goto(detail);
   assert.equal(await p.locator('a[href="https://example.org/private-session"]').count(), 1);
